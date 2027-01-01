@@ -56,12 +56,11 @@ fs.writeFileSync('public/tracker/water.json',JSON.stringify(water))
 
 import {route} from './tracker/route.js'
 function side([x,y],[u,v],[a,b]){return (u-x)*(b-y)-(v-y)*(a-x)}
+let crossings=0
 for(let l of water.rivers_lake_centerlines)for(let i=1;i<l.length;i++){
 let a=l[i-1],b=l[i]
 for(let j=1;j<route.length;j++){
 let c=route[j-1].p.slice().reverse(),d=route[j].p.slice().reverse()
-if(side(a,b,c)*side(a,b,d)<0&&side(c,d,a)*side(c,d,b)<0) console.log('Crossing',a,b)
+if(side(a,b,c)*side(a,b,d)<0&&side(c,d,a)*side(c,d,b)<0) {crossings++;if(a[1]>32 || b[1]>32)throw Error('Unexpected river crossing north of Jericho')}
 }}
-console.log('river lines',water.rivers_lake_centerlines.length,water.rivers_lake_centerlines.map(l=>l.length))
-
-fs.writeFileSync('public/viewport-test.html','<style>body{margin:0}iframe{border:0;transform:scale(.7);transform-origin:0 0}</style><iframe width="390" height="844" src="/tracker/"></iframe>')
+if(crossings!==1)throw Error('Expected a single mapped river crossing')

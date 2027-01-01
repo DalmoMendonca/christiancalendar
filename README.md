@@ -1,13 +1,17 @@
-# Wise Men Tracker
+# The Journey of the Magi
 
-[Public tracker](https://christmas.dalmo.ai/tracker) · [Netlify origin](https://dalmo-christiancalendar.netlify.app/tracker/)
+[Christmas tracker](https://christmas.dalmo.ai/tracker) · [Netlify origin](https://dalmo-christiancalendar.netlify.app/tracker/)
 
-Netlify builds main with Node 22. Run npm install and node build.mjs, then serve public as the web root. The build runs checks.mjs, bundles Three.js, retrieves elevation tiles and delta-encodes two elevation grids. No third-party requests are needed at runtime. The working route uses the browser's local calendar, even if the visitor changes time zones.
+Netlify builds main. Run npm install and node build.mjs, then serve public as the web root. The build checks the calendar, bundles Three.js, compresses two elevation grids and extracts regional waterways. No third-party requests are needed at runtime.
 
-### Model
+## Exploring
 
-Matthew 2 records Jerusalem and Bethlehem. All earlier stops are an artistic reconstruction. Coordinates are latitude and longitude in degrees. Horizontal distances are sums of haversine segments with a 6,371 km Earth radius. The 268.1 km polyline omits small-scale winding. In particular, the simplified Jericho stage is about 25 km versus about 29 km in [GIS research](https://doi.org/10.31743/ba.18331). The viewer advances at each stage's length divided by the elapsed time between local midnights. The separate 4 km/h and 2.8 km/h estimates are walking assumptions, not live speeds. Three travelers are an artistic choice.
+Tap a rider to inspect his offering. Drag the offering to turn it, then tap anywhere on the scene to return. Drag the landscape to orbit, pinch or scroll to change distance, and zoom out past the landscape to see the route. Tap the map to return. The three gifts are also selectable in front of the manger. Keys 1 through 3 select offerings, M toggles the map, Escape returns and Home restores today.
 
-### Rendering
+Select a day to see its midpoint. The clock keeps moving. Select the same day again to return to today. Christmas Day begins at local midnight on December 25. The star at the end of the calendar selects Epiphany, January 6. The sky uses a winter day cycle with dawn and dusk around 6 and 18 on the device clock. The Nativity is set at night.
 
-Mapzen Terrarium elevations via AWS Open Data, including SRTM. [Data sources and attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). The map exaggerates vertical relief. The caravan scene aligns an artistic trail with the local bearing and blends surrounding DEM elevations into a procedural foreground. The camera follows the riders, so the ground moves with respect to them. All costumes, buildings, props and animals use code-generated geometry.
+## Interpretation and sources
+
+Matthew 2 identifies Jerusalem and Bethlehem. The origin, travel dates, caravan, gifts assigned to specific travelers and stable setting are artistic choices. The route starts at Damascus. It descends on the east side of the Jordan Valley to a single crossing near Jericho. The schematic river comes from Natural Earth at 1:10m scale. It cannot establish an ancient channel, an exact ford or a walkable trail.
+
+The 263.2 km route sums great-circle segments between waypoints. Each stage takes the elapsed time between local midnights. The motion includes rest time averaged over the day. Elevation comes from [Mapzen Terrarium tiles](https://registry.opendata.aws/terrain-tiles/) including SRTM, with [attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). A procedural foreground blends into those hills. The relief map uses the same elevation grid and [Natural Earth](https://www.naturalearthdata.com/) lakes and rivers. IM Fell English is distributed under its accompanying font license.
