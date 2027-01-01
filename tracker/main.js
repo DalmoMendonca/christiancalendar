@@ -124,17 +124,17 @@ function frame(now){
  const exploring=preview!==null&&!end
  let drift=auto*Math.sin(t*.105),a=angle+(end?.057:.29)*drift
  if(exploring)a+=day<lastDay?1.37:-1.37
- if(end)a=clamp(a,-.33,.33)
- let radius=end?Math.max(7.58,4.68*h/w):exploring?8:Math.max(13.4,14.4*h/w)
+ if(end)a=clamp(a,-1.32,1.32)
+ let radius=end?Math.max(5.85,3.96*h/w):exploring?8:Math.max(13.4,14.4*h/w)
  radius*=zoom*(1+.034*auto*Math.cos(.14*t))
- let mid=end?2.64:exploring?1.02:1.43,eye=end?2.57:exploring?2.1:2.32
+ let mid=end?2.64:exploring?1.02:1.43,eye=end?1.96:exploring?2.1:2.32
  if(active){
  let x=end?(selected-1)*.61:(1-selected)*4.25
  a=end?0:.28;radius=(end?3.95:4.54)*Math.max(1,h/w*.84)*zoom
- mid=end?.76:small?1.49:2.26;eye=end?1.36:2.42
- focus.set(x+(small?0:radius*.222),mid+.11,0)
+ mid=end?.37:small?1.49:2.26;eye=end?1.36:2.42
+ focus.set(x+(small?0:radius*.222),mid+.11,end?1.49:0)
  }else focus.set(0,mid-.44,0)
- if(end&&!active){focus.y=2.18;radius=Math.max(radius,4.05)}
+ if(end&&!active){focus.y=1.58;radius=Math.max(radius,2.88)}
  let gain=T.MathUtils.smoothstep(flight,.43,.96)
  let heading=paint?paint.orient(m,flight,1+gain*5):0
  let maxDistance=Math.max(390000,165000*h/w)

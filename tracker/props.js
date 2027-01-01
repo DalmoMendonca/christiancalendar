@@ -59,59 +59,153 @@ export function treasure(parent,i){
  return g
 }
 export function nativity(parent){
- const g=group(parent),loader=new T.TextureLoader(),painting=loader.load('/tracker/adoration.webp')
- painting.colorSpace=T.SRGBColorSpace;painting.anisotropy=4
- let panel=new T.Mesh(new T.PlaneGeometry(4,5),new T.MeshBasicMaterial({map:painting,toneMapped:false,fog:false}));panel.position.y=2.5;g.add(panel)
- let ebony=0x291813,blue=0x102038,gilt=0xbc863c,leaf=0xeaaf51
- let candles=[],lights=[]
- function ornament(o,b,r,v,c,add,x,y,size){
- for(let j=0;j<8;j++){
- let a=tau*j/8
- b(gilt,x+size*.45*Math.sin(a),y+size*.45*Math.cos(a),.055,size*.054,size*(j%2?.49:.918),.015,-a,1)}
- o(leaf,x,y,.056,size*.19,size*.19,.024,0,1)}
- for(let side of [-1,1]){
- let wing=group(g,side*2,0,0);wing.rotation.y=-side*.36
- batch(wing,(o,b,r,v,c,add)=>{
- let x=1.44*side
- b(ebony,x,2.5,-.11,2.87,5.18,.18)
- b(blue,x,2.5,-.018,2.66,4.89,.052)
- for(let k of [.06,.156,2.756,2.85])b(gilt,k*side,2.5,.033,k===.06?.06:.018,5,.04,0,1)
- for(let y of [.05,.15,4.85,4.95])b(gilt,x,y,.035,2.81,.021,.029,0,1)
+ const g=group(parent),{sin,cos,exp,PI}=Math
+ let seed=314159
+ function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+ function surface(n,m,f){
+ let geo=new T.PlaneGeometry(1,1,n,m),p=geo.attributes.position
+ for(let i=0;i<p.count;i++)p.setXYZ(i,...f(i%(n+1)/n,Math.floor(i/(n+1))/m))
+ geo.computeVertexNormals();return geo}
+ function glow(p,x,y,z,size,color){
+ let can=document.createElement('canvas');can.width=can.height=128
+ let ctx=can.getContext('2d'),gradient=ctx.createRadialGradient(64,64,0,64,64,64)
+ gradient.addColorStop(0,'white');gradient.addColorStop(.32,'#ffffff44');gradient.addColorStop(1,'#ffffff00')
+ ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128)
+ let s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(can),color,transparent:true,blending:T.AdditiveBlending,opacity:.36,depthWrite:false}))
+ s.position.set(x,y,z);s.scale.setScalar(size);p.add(s);return s}
+ const hair=0x291413,thread=0xe1aa55
+ function face(head,male,baby=false){
+ let flesh=baby?0xffc69c:male?0xb26a43:0xe29a6c
+ batch(head,(o,b,r,v,c,add)=>{
+ let fx=(x,y)=>exp(-x*x-y*y)
+ function front(x,y){
+ let z=.345*Math.sqrt(Math.max(0,1-(x/.333)**2-(y/.443)**2))
+ return z+(.054*fx(x/.055,(y+.04)/.154)+.068*fx(x/.056,(y+.105)/.047))*(baby?.42:1)
+ +.034*fx((Math.abs(x)-.147)/.083,(y+.115)/.081)-.023*fx((Math.abs(x)-.128)/.082,(y+.016)/.047)+.039*fx(x/.124,(y+.31)/.093)}
+ add(flesh,surface(96,66,(u,v)=>{
+ let a=tau*u-PI,y=.443*cos(PI*v),x=.333*sin(PI*v)*sin(a)
+ return [x,y,cos(a)>0?front(x,y):.365*cos(a)*sin(PI*v)]}),0,0,0)
+ for(let s of [-1,1]){
+ o(flesh,s*.32,-.053,-.027,.048,.091,.052)
+ for(let brow of [false,true]){
+ let path=Array.from({length:10},(_,j)=>{let u=j/9,x=s*(.06+u*.15),y=brow?.061+.028*sin(PI*u)-.006*u:-.025-.017*sin(PI*u)+.006*u
+ return [x,y,front(x,y)+.005]})
+ c(brow&&baby?0xbb7658:hair,path,brow?(male?.021:baby?.005:.011):.007)}
+ o(0x7c3925,.032*s,-.132,front(.032,-.132),.012,.005,.006)
+ }
+ for(let j=0;j<2;j++)c(j?0xb45646:0x873532,Array.from({length:13},(_,i)=>{let x=(i-6)*.013,y=-.202+.012*(x/.078)**2-j*.011*cos(x*19);return [x,y,front(x,y)+.006]}),j?.009:.007)
+ if(!baby){
+ o(hair,0,.12,-.093,.374,.392,.395)
+ for(let i=0;i<38;i++){
+ let a=(i/37-.5)*2.72,x=.332*sin(a),y=.3-.265*a*a*.5+.021*sin(i*1.5)
+ o(i%4?hair:0x47261b,x,y,.29*cos(a),.053,.085,.056,a*.45)}
+ if(male){
+ for(let i=0;i<50;i++){
+ let a=(i/49-.5)*PI,x=.302*sin(a),y=-.249+.18*Math.abs(sin(a))**3,z=.289*cos(a)
+ c(i%5?0x311c17:0x533022,[[x,y,z],[x*.94,y-.108,z+.031],[x*.61,y-.252-rnd()*.078,z+.008]],.036)}
+ for(let s of [-1,1])c(hair,[[0,-.159,.366],[s*.09,-.176,.34],[s*.16,-.245,.281]],.03)
+ }}
+ let rad=baby?.48:.57
+ for(let j of [0,1])add(j?0xe7a443:0xffd276,new T.TorusGeometry(rad+j*.032,j?.003:.007,5,84),0,.035,-.42,0,0,0,2)
+ for(let j=0;j<36;j++){let a=tau*j/36;o(thread,rad*sin(a),.035+rad*cos(a),-.42,.008,j%3?.009:.023,.009,-a,1)}
+ })}
+ function parentFigure(s){
+ let male=s>0,body=group(g,s*1.05,0,-.32),head=group(body,-s*.33,male?2.48:2.26,.405)
+ let fabric=male?0x863521:0x173f73,lining=male?0xba8150:0xe9c999
+ body.rotation.y=-s*.32
+ face(head,male)
+ batch(body,(o,b,r,v,c,add)=>{
+ let robe=(u,v)=>{
+ let a=tau*u,rad=.37+.36*v+.089*sin(PI*v)+(.027+.052*v)*sin(16*a+v*3)+.018*sin(29*a-v*3)
+ return [-s*.29*(1-v)+rad*sin(a),.034+(2.04+(male?.19:0))*(1-v)+.02*sin(11*a),.22*(1-v)+rad*cos(a)*(.84+.7*v**4)]}
+ add(fabric,surface(112,42,robe),0,0,0)
+ for(let h of [.928,.95,.977])c(thread,Array.from({length:97},(_,i)=>robe(i/96,h)),h===.95?.017:.007,1)
+ for(let j=0;j<7;j++)c(lining,[[-.38,1.91-j*.054,.43],[0,1.68-j*.045,.656],[.4,1.91-j*.058,.42]],.034)
+ o(0x945032,0,1.05,0,.656,.126,.632)
+ })
+ batch(head,(o,b,r,v,c,add)=>{
+ let fold=(u,v)=>{
+ let a=(u-.5)*PI*1.26,drop=Math.max(0,Math.abs(a)-1.45),rad=.469+.026*sin(a*12+v*4)+v*.174
+ return [sin(a)*rad,.058+rad*cos(a)-drop*1.26-v*v*.69,.36-.96*v+.08*cos(a)+.11*drop]}
+ add(male?0x9a5b32:0x174682,surface(84,32,fold),0,0,0)
+ for(let j of [0,.039,.064,.11])c(j===0?lining:thread,Array.from({length:49},(_,i)=>fold(i/48,j)),j===0?.031:.009,j===0?0:1)
+ for(let j=0;j<35;j++)o(thread,...fold(j/34,.085),.009,.012,.009,0,1)
+ })
+ let arm=group(body,0,1.67,.24)
+ batch(arm,(o,b,r,v,c,add)=>{
+ for(let outer of [false,true]){
+ let a=outer?s:-s,x=outer?s*.17:-s*.57,y=outer?-.81:-.51,z=outer?.94:.7
+ let curve=new T.CatmullRomCurve3([new T.Vector3(a*.34,.11,0),new T.Vector3(a*.54,-.42,.25),new T.Vector3(x,y,z)])
+ add(fabric,new T.TubeGeometry(curve,36,.207,20),0,0,0)
+ for(let i=0;i<5;i++){let p=curve.getPoint(.83+i*.032);o(i%2?thread:lining,p.x,p.y,p.z,.204,.205,.044,0,i%2)}
+ let f=male?0xba7048:0xe39b6e
+ o(f,x-s*.087,y,z+.109,.153,.076,.13,s*.25)
+ for(let j=0;j<5;j++){let k=j*.044-.077;c(f,[[x-s*.116,y,z+.11+k],[x-s*.21,y-.024,z+.146+k],[x-s*(.26+.047*sin(j*.82)),y-.081,z+.14+k]],.022)}
+ }})
+ return t=>{head.rotation.set(.51+.043*sin(t*.86+s),-s*(.38+.052*sin(t*.57)),s*.118,'YXZ');head.position.y=(male?2.48:2.26)+.014*sin(t*1.8+s);arm.rotation.x=.023*sin(t*1.17+s)}
+ }
+ const mary=parentFigure(-1),joseph=parentFigure(1)
+ let cradle=group(g,0,0,.77);cradle.rotation.y=-.12
+ batch(cradle,(o,b,r,v,c,add)=>{
+ for(let s of [-1,1]){
+ for(let t of [-1,1])b(wood,s*.58,.408,t*.345,.129,.92,.128,s*t*.58)
  for(let j=0;j<3;j++){
- let X=side*(.595+j*.853),Y=4.25+(j===1?.37:0)
- for(let l of [-1,1]){
- c(gilt,[[X+l*.387,.22,.038],[X+l*.387,2.3,.038],[X+l*.387,Y-.71,.038]],.012,1)
- c(gilt,[[X+l*.387,Y-.71,.038],[X+l*.344,Y-.42,.038],[X+l*.18,Y-.202,.038],[X,Y,.038]],.014,1)}
- for(let k=0;k<5;k++)ornament(o,b,r,v,c,add,X,.63+k*.67,j===1&&k===4?.275:.089)
- for(let k=0;k<13;k++){
- let y=.335+k*.237
- for(let s of [-1,1])o(gilt,X+s*.278,y,.024,.022,.065,.017,s*(k%2?.52:-.52),1)}
+ let z=s*(.33+j*.052),y=.49+.136*j
+ b([0x6b361e,0x804623,0x914623][j],0,y,z,1.93,.128,.086)
+ for(let k=0;k<7;k++)c(k%2?0x522812:0x9f6237,[[-.95,y+k*.016-.05,z+s*.044],[rnd()-.5,y+k*.015-.048,z+s*.046],[.95,y+k*.015-.05,z+s*.045]],.003)
+ for(let a of [-1,1])o(bronze,a*.79,y,z+s*.046,.024,.024,.009,0,1)
+ b(wood,s*.91,y,0,.08,.13,.68+j*.104)}
  }
- for(let j=0;j<25;j++)o(leaf,side*.09,.098+j*.2,.084,.027,.027,.017,0,1)
+ o(0xa5712b,0,.808,0,.96,.182,.468)
+ for(let j=0;j<420;j++){
+ let x=rnd()*1.84-.92,z=rnd()-.5,y=.849+rnd()*.104
+ b([0xffcf64,0xbb7627,0xe8a440][j%3],x,y,z,.27+rnd()*.22,.008,.011,(rnd()-.5)*1.1)}
  })
- }
+ let child=group(cradle,0,1.072,0),infant=group(child,-.428,.115,0)
+ infant.scale.setScalar(.61);face(infant,false,true)
+ batch(child,(o,b,r,v,c,add)=>{
+ o(cream,.186,0,0,.576,.195,.253,-.105)
+ for(let i=0;i<10;i++){
+ let x=-.219+i*.089,w=.245*Math.sqrt(1-((x-.17)/.61)**2)
+ add(i%2?0xf6e1b9:0xfff0d7,new T.TorusGeometry(w,.044,10,42).scale(.99,.85,1),x,-x*.096,0,0,1.57,i%2?.46:-.33)}
+ o(0xffb682,-.218,.164,.175,.066,.058,.064)
+ for(let j=0;j<4;j++)o(0xffc59b,-.245+j*.019,.195,.214,.013,.035,.018,.33)
+ })
+ // A weathered limestone shelter, open to the valley.
  batch(g,(o,b,r,v,c,add)=>{
- b(ebony,0,-.128,.35,10.6,.224,2.3)
- for(let y of [-.028,5.03])b(gilt,0,y,.02,4.13,.066,.06,0,1)
- for(let s of [-1,1]){b(gilt,s*2.01,2.5,.027,.045,5.09,.05,0,1)
- for(let j=0;j<44;j++)o(leaf,s*2.013,.04+j*.114,.056,.014,.022,.018,0,1)}
+ for(let i=0;i<65;i++){
+ let a=rnd()*tau,d=3.1+rnd()*2.9
+ if(cos(a)>.24||Math.abs(sin(a))<.41)continue
+ let geo=new T.DodecahedronGeometry(1,2),p=geo.attributes.position
+ for(let j=0;j<p.count;j++){let x=p.getX(j),y=p.getY(j),z=p.getZ(j),k=1+.09*sin(9*x+y*5)*cos(z*12)+.043*sin(31*y+x*6);p.setXYZ(j,x*k,y*k,z*k)}
+ geo.computeVertexNormals()
+ add([0x6c4937,0x50342d,0x88624e][i%3],geo.scale(1.11,.55+rnd()*.7,1.14),sin(a)*d,rnd()*5,cos(a)*d,0,a,.18)}
+ for(let j=0;j<36;j++){
+ let x=rnd()*13-6.5,z=-12-rnd()*13,h=.4+rnd()*1.46
+ b(0x896455,x,h*.5,z,1.3,h,1.23)
+ b(0xffb147,x,h*.64,z+.622,.12,.21,.02,0,2)}
+ for(let j=0;j<490;j++){
+ let x=rnd()*6-3,z=rnd()*4-1
+ add(j%3?0x9e6028:0xdca759,new T.BoxGeometry(.07+rnd()*.285,.009,.012),x,.039+rnd()*.012,z,0,rnd()*tau,0)}
  })
- for(let side of [-1,1])for(let j=0;j<4;j++){
- let candle=group(g,side*(1.96+j*.345),0,.65+(j%2)*.36),h=[.51,1.16,.85,1.67][j]
- batch(candle,(o,b,r,v,c,add)=>{
- v(bronze,[[0,0],[.155,0],[.155,.048],[.08,.074],[.033,h*.43],[.131,h*.48],[.142,h*.53],[0,h*.53]])
- v(cream,[[0,h*.53],[.062,h*.53],[.062,h-.018],[.048,h],[0,h-.02]],0)
- r(gold,h*.53,.13,.013);r(gold,h*.3,.052,.012)
- })
- let wick=group(candle,0,h,0)
- batch(wick,o=>o(0xffedac,0,.067,0,.028,.086,.027,.07,2))
- candles.push(wick)
- if(j===1||j===3){let light=new T.PointLight(0xff9a35,2,3.5);light.position.set(0,h+.14,.15);candle.add(light);lights.push(light)}
- }
- let offerings=[0,1,2].map(i=>{let obj=treasure(g,i);obj.position.set((i-1)*.61,.225,.58);obj.scale.setScalar(.53);return obj})
+ let sun=new T.PointLight(0xffbc70,4,5);sun.position.set(-.14,1.58,1.2);g.add(sun)
+ let back=new T.PointLight(0xff9236,7,6);back.position.set(0,2.5,-1.4);g.add(back)
+ let halo=glow(cradle,-.36,1.14,.34,1.85,0xffb54b)
+ let flames=[]
+ for(let s of [-1,1])for(let i=0;i<3;i++){
+ let lamp=group(g,s*(1.56+i*.214),.05,.91-i*.29),h=.23+.26*i
+ batch(lamp,(o,b,r,v,c,add)=>{
+ v(bronze,[[0,0],[.136,0],[.141,.04],[.043,.08],[.04,h-.056],[.134,h],[0,h]])
+ o(0xffdb76,0,h+.085,0,.033,.091,.034,0,2)})
+ flames.push(glow(lamp,0,h+.09,.02,.74,0xff8822))}
+ let offerings=[0,1,2].map(i=>{let obj=treasure(g,i);obj.position.set((i-1)*.61,.225,1.66);obj.scale.setScalar(.53);return obj})
  return {g,offerings,update(t,arrived){
  offerings.forEach(o=>o.visible=arrived)
- candles.forEach((o,i)=>{o.rotation.z=Math.sin(i+t*4)*.09;o.scale.y=1+.12*Math.sin(i+9*t)})
- lights.forEach((o,i)=>o.intensity=2.6+.19*Math.sin(i*7+t*5)+.14*Math.cos(i+t*12))
+ mary(t);joseph(t)
+ infant.rotation.set(-.71+.07*sin(t*1.31),.34,.55+.06*cos(t*.8),'YXZ')
+ child.scale.y=1+.045*sin(2.7*t);child.position.y=1.072+.008*sin(2.7*t)
+ sun.intensity=3.4+.16*sin(t*2.7);halo.material.opacity=.22+.028*sin(t*2.7)
+ back.intensity=7+.36*sin(t*5)+.19*cos(t*13)
+ flames.forEach((f,i)=>f.material.opacity=.46+.11*sin(t*8+i)+.044*sin(23*t+i))
  }}
 }

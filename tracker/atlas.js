@@ -25,15 +25,15 @@ export function terrain(scene,region,broad,judah,water,low){
  g.setAttribute('color',c);g.computeVertexNormals();g.computeBoundingSphere()
  let mat=new T.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:false})
  // Detail normals come from the same elevation surface as the geometry.
- let W=768,H=1024,arr=new Uint8Array(W*H)
+ let W=1280,H=1408,arr=new Uint8Array(W*H)
  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
- let a=33.7-j/H*2.22,b=34.94+i/W*1.62
- arr[j*W+i]=clamp((region(a,b)+475)/14,0,255)}
+ let u=2*(i+.5)/W-1,v=2*(j+.5)/H-1,a=32.6-(v*153000+v**5*225000)/south,b=35.75+(u*104000+u**5*490000)/east
+ arr[j*W+i]=clamp((height(a,b)+475)/14,0,255)}
  let texture=new T.DataTexture(arr,W,H,T.RedFormat)
  texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearMipmapLinearFilter;texture.generateMipmaps=true;texture.needsUpdate=true
- let uv=g.attributes.uv
- for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)/east+.81)/1.62,(p.getZ(i)/south+1.1)/2.22)
- mat.bumpMap=texture;mat.bumpScale=1850
+ // Plane UV follows the same nonlinear spacing as the terrain.
+ let uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setY(i,1-uv.getY(i))
+ mat.bumpMap=texture;mat.bumpScale=960
  let relief=new T.Mesh(g,mat);root.add(relief)
  let strokeScale={value:1},trace=new T.Group();root.add(trace)
  function stroke(points,color,order,width){

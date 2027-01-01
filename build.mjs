@@ -66,6 +66,3 @@ if(side(a,b,c)*side(a,b,d)<0&&side(c,d,a)*side(c,d,b)<0) {crossings++;if(a[1]>32
 }}
 if(crossings!==1)throw Error('Expected a single mapped river crossing')
 
-import sharp from 'sharp'
-await sharp('tracker/Adoration.png').webp({quality:91}).toFile('public/tracker/adoration.webp')
-
