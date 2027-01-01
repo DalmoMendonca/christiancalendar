@@ -125,7 +125,7 @@ function frame(now){
  let drift=auto*Math.sin(t*.105),a=angle+(end?.057:.29)*drift
  if(exploring)a+=day<lastDay?1.37:-1.37
  if(end)a=clamp(a,-1.32,1.32)
- let radius=end?Math.max(5.85,3.96*h/w):exploring?8:Math.max(13.4,14.4*h/w)
+ let radius=end?Math.max(6.24,4.28*h/w):exploring?8:Math.max(13.4,14.4*h/w)
  radius*=zoom*(1+.034*auto*Math.cos(.14*t))
  let mid=end?2.64:exploring?1.02:1.43,eye=end?1.96:exploring?2.1:2.32
  if(active){
@@ -134,10 +134,10 @@ function frame(now){
  mid=end?.37:small?1.49:2.26;eye=end?1.36:2.42
  focus.set(x+(small?0:radius*.222),mid+.11,end?1.49:0)
  }else focus.set(0,mid-.44,0)
- if(end&&!active){focus.y=1.58;radius=Math.max(radius,2.88)}
+ if(end&&!active){focus.y=1.42;radius=Math.max(radius,2.88)}
  let gain=T.MathUtils.smoothstep(flight,.43,.96)
  let heading=paint?paint.orient(m,flight,1+gain*5):0
- let maxDistance=Math.max(390000,165000*h/w)
+ let maxDistance=Math.max(445000,169000*h/w)
  let reach=radius*Math.pow(maxDistance/radius,flight)
  let tip=T.MathUtils.smoothstep(flight,0,.69)
  let bearing=a+Math.atan2(Math.sin(heading-a),Math.cos(heading-a))*tip+orbit*tip

@@ -105,22 +105,23 @@ export function nativity(parent){
  c(i%5?0x311c17:0x533022,[[x,y,z],[x*.94,y-.108,z+.031],[x*.61,y-.252-rnd()*.078,z+.008]],.036)}
  for(let s of [-1,1])c(hair,[[0,-.159,.366],[s*.09,-.176,.34],[s*.16,-.245,.281]],.03)
  }}
- let rad=baby?.48:.57
- for(let j of [0,1])add(j?0xe7a443:0xffd276,new T.TorusGeometry(rad+j*.032,j?.003:.007,5,84),0,.035,-.42,0,0,0,2)
- for(let j=0;j<36;j++){let a=tau*j/36;o(thread,rad*sin(a),.035+rad*cos(a),-.42,.008,j%3?.009:.023,.009,-a,1)}
+ let rad=baby?.53:.642
+ for(let j of [0,1])add(j?0xe7a443:0xffd276,new T.TorusGeometry(rad+j*.032,j?.003:.007,5,84),0,.035,-.21,0,0,0,2)
+ for(let j=0;j<36;j++){let a=tau*j/36;o(thread,rad*sin(a),.035+rad*cos(a),-.21,.008,j%3?.009:.023,.009,-a,1)}
  })}
  function parentFigure(s){
- let male=s>0,body=group(g,s*1.05,0,-.32),head=group(body,-s*.33,male?2.48:2.26,.405)
+ let male=s>0,body=group(g,s*1.05,0,-.32),head=group(body,-s*.33,male?2.48:2.26,.59)
  let fabric=male?0x863521:0x173f73,lining=male?0xba8150:0xe9c999
  body.rotation.y=-s*.32
  face(head,male)
  batch(body,(o,b,r,v,c,add)=>{
+ o(male?0xb26a43:0xe29a6c,-s*.33,1.99+(male?.19:0),.324,.207,.345,.205)
  let robe=(u,v)=>{
  let a=tau*u,rad=.37+.36*v+.089*sin(PI*v)+(.027+.052*v)*sin(16*a+v*3)+.018*sin(29*a-v*3)
- return [-s*.29*(1-v)+rad*sin(a),.034+(2.04+(male?.19:0))*(1-v)+.02*sin(11*a),.22*(1-v)+rad*cos(a)*(.84+.7*v**4)]}
+ return [-s*.29*(1-v)+rad*sin(a),.034+(1.96+(male?.14:0))*(1-v)+.02*sin(11*a),.12*(1-v)+rad*cos(a)*(.67+.7*v**4)]}
  add(fabric,surface(112,42,robe),0,0,0)
  for(let h of [.928,.95,.977])c(thread,Array.from({length:97},(_,i)=>robe(i/96,h)),h===.95?.017:.007,1)
- for(let j=0;j<7;j++)c(lining,[[-.38,1.91-j*.054,.43],[0,1.68-j*.045,.656],[.4,1.91-j*.058,.42]],.034)
+ for(let j=0;j<4;j++)c(j===3?thread:lining,[[-.42,1.87-j*.037,.326],[-.18,1.69-j*.041,.502],[.11,1.74-j*.036,.478],[.38,1.87-j*.041,.32]],j===3?.008:.023)
  o(0x945032,0,1.05,0,.656,.126,.632)
  })
  batch(head,(o,b,r,v,c,add)=>{
@@ -142,7 +143,7 @@ export function nativity(parent){
  o(f,x-s*.087,y,z+.109,.153,.076,.13,s*.25)
  for(let j=0;j<5;j++){let k=j*.044-.077;c(f,[[x-s*.116,y,z+.11+k],[x-s*.21,y-.024,z+.146+k],[x-s*(.26+.047*sin(j*.82)),y-.081,z+.14+k]],.022)}
  }})
- return t=>{head.rotation.set(.51+.043*sin(t*.86+s),-s*(.38+.052*sin(t*.57)),s*.118,'YXZ');head.position.y=(male?2.48:2.26)+.014*sin(t*1.8+s);arm.rotation.x=.023*sin(t*1.17+s)}
+ return t=>{head.rotation.set(.435+.043*sin(t*.86+s),-s*(.38+.052*sin(t*.57)),s*.118,'YXZ');head.position.y=(male?2.48:2.26)+.014*sin(t*1.8+s);arm.rotation.x=.023*sin(t*1.17+s)}
  }
  const mary=parentFigure(-1),joseph=parentFigure(1)
  let cradle=group(g,0,0,.77);cradle.rotation.y=-.12
@@ -164,18 +165,18 @@ export function nativity(parent){
  let child=group(cradle,0,1.072,0),infant=group(child,-.428,.115,0)
  infant.scale.setScalar(.61);face(infant,false,true)
  batch(child,(o,b,r,v,c,add)=>{
- o(cream,.186,0,0,.576,.195,.253,-.105)
+ o(cream,.186,0,0,.576,.221,.268,-.105)
  for(let i=0;i<10;i++){
- let x=-.219+i*.089,w=.245*Math.sqrt(1-((x-.17)/.61)**2)
- add(i%2?0xf6e1b9:0xfff0d7,new T.TorusGeometry(w,.044,10,42).scale(.99,.85,1),x,-x*.096,0,0,1.57,i%2?.46:-.33)}
- o(0xffb682,-.218,.164,.175,.066,.058,.064)
- for(let j=0;j<4;j++)o(0xffc59b,-.245+j*.019,.195,.214,.013,.035,.018,.33)
+ let x=-.19+i*.089,w=.245*Math.sqrt(1-((x-.17)/.61)**2)
+ add(i%2?0xf6e1b9:0xfff0d7,new T.TorusGeometry(w,.031,10,42).scale(.99,.85,1),x,-x*.096,0,0,1.57,i<5?.34:-.28)}
+ o(0xffb682,-.164,.122,.175,.066,.058,.064)
+ for(let j=0;j<4;j++)o(0xffc59b,-.191+j*.019,.158,.214,.013,.035,.018,.33)
  })
  // A weathered limestone shelter, open to the valley.
  batch(g,(o,b,r,v,c,add)=>{
  for(let i=0;i<65;i++){
  let a=rnd()*tau,d=3.1+rnd()*2.9
- if(cos(a)>.24||Math.abs(sin(a))<.41)continue
+ if(cos(a)>-.12||Math.abs(sin(a))<.41)continue
  let geo=new T.DodecahedronGeometry(1,2),p=geo.attributes.position
  for(let j=0;j<p.count;j++){let x=p.getX(j),y=p.getY(j),z=p.getZ(j),k=1+.09*sin(9*x+y*5)*cos(z*12)+.043*sin(31*y+x*6);p.setXYZ(j,x*k,y*k,z*k)}
  geo.computeVertexNormals()
@@ -188,7 +189,7 @@ export function nativity(parent){
  let x=rnd()*6-3,z=rnd()*4-1
  add(j%3?0x9e6028:0xdca759,new T.BoxGeometry(.07+rnd()*.285,.009,.012),x,.039+rnd()*.012,z,0,rnd()*tau,0)}
  })
- let sun=new T.PointLight(0xffbc70,4,5);sun.position.set(-.14,1.58,1.2);g.add(sun)
+ let sun=new T.PointLight(0xffbc70,4,5);sun.position.set(-.14,1.64,1.37);g.add(sun)
  let back=new T.PointLight(0xff9236,7,6);back.position.set(0,2.5,-1.4);g.add(back)
  let halo=glow(cradle,-.36,1.14,.34,1.85,0xffb54b)
  let flames=[]
@@ -202,9 +203,9 @@ export function nativity(parent){
  return {g,offerings,update(t,arrived){
  offerings.forEach(o=>o.visible=arrived)
  mary(t);joseph(t)
- infant.rotation.set(-.71+.07*sin(t*1.31),.34,.55+.06*cos(t*.8),'YXZ')
+ infant.rotation.set(-.55+.07*sin(t*1.31),.34,.55+.06*cos(t*.8),'YXZ')
  child.scale.y=1+.045*sin(2.7*t);child.position.y=1.072+.008*sin(2.7*t)
- sun.intensity=3.4+.16*sin(t*2.7);halo.material.opacity=.22+.028*sin(t*2.7)
+ sun.intensity=1.85+.105*sin(t*2.7);halo.material.opacity=.22+.028*sin(t*2.7)
  back.intensity=7+.36*sin(t*5)+.19*cos(t*13)
  flames.forEach((f,i)=>f.material.opacity=.46+.11*sin(t*8+i)+.044*sin(23*t+i))
  }}
