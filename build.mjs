@@ -65,3 +65,6 @@ let c=route[j-1].p.slice().reverse(),d=route[j].p.slice().reverse()
 if(side(a,b,c)*side(a,b,d)<0&&side(c,d,a)*side(c,d,b)<0) {crossings++;if(a[1]>32 || b[1]>32)throw Error('Unexpected river crossing north of Jericho')}
 }}
 if(crossings!==1)throw Error('Expected a single mapped river crossing')
+
+import sharp from 'sharp'
+await sharp('tracker/Adoration.png').webp({quality:91}).toFile('public/tracker/adoration.webp')
