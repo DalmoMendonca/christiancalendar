@@ -36,3 +36,19 @@ fs.writeFileSync('public/tracker/'+name+'.dem',packed.subarray(0,cursor))
 }
 await dem('levant',10,34.94,33.7,36.56,31.48,1024,1640)
 await dem('judah',12,35.12,31.83,35.32,31.61,512,640)
+for(let style of ['normal','italic'])fs.copyFileSync('node_modules/@fontsource/im-fell-english/files/im-fell-english-latin-400-'+style+'.woff2','public/tracker/'+style+'.woff2')
+fs.copyFileSync('node_modules/@fontsource/im-fell-english/LICENSE','public/tracker/font-license.txt')
+const water={}
+for(let type of ['rivers_lake_centerlines','lakes']){
+let res=await fetch('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_'+type+'.geojson')
+if(!res.ok)throw Error('Hydrography '+res.status)
+let lines=[]
+function extract(arr){
+ if(typeof arr[0][0]==='number'){
+ if(arr.some(([x,y])=>x>34.9&&x<36.6&&y>31.4&&y<33.7))lines.push(arr);return}
+ arr.forEach(extract)
+}
+for(let f of (await res.json()).features)if(f.geometry)extract(f.geometry.coordinates)
+water[type]=lines
+}
+fs.writeFileSync('public/tracker/water.json',JSON.stringify(water))
