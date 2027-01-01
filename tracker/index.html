@@ -1,0 +1,41 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Wise Men Tracker</title>
+<style>
+body{margin:0;background:#090e21;color:#fff2d5;text-align:center;font:18px Georgia,serif}main{position:relative;min-height:max(610px,100svh);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;background:linear-gradient(#080e23,#20365c 39%,#ae7273 59%,#ffbc75 70%,#090e21 71%)}svg{position:absolute;inset:0;width:100%;height:100%}header,footer{position:relative}header{padding-top:8svh}small,p{font:600 11px Arial;letter-spacing:.22em;text-transform:uppercase;color:#f8cd85}h1{font:normal clamp(38px,6vw,84px) Georgia;margin:3vh 0 1vh;letter-spacing:-.045em}footer{padding:0 4% 4svh;background:linear-gradient(transparent,#090e21 30%)}nav{display:flex;max-width:800px;margin:auto}button{cursor:pointer;background:none;border:none;padding:0;height:42px;color:#fff1d4;font:16px Georgia}nav button{flex:1;position:relative}b{display:inline-grid;place-items:center;width:min(6.8vw,38px);aspect-ratio:1;border-radius:50%}button:hover b{background:#ffffff26}[aria-pressed=true] b{background:#ffda94;color:#13182a}button.live:after{content:'✦';position:absolute;left:50%;transform:translateX(-50%);top:-13px;color:#ffda94;font-size:13px}p{margin:12px auto 0}#back{font-style:italic}#back[hidden]{display:inline-block;visibility:hidden}
+</style>
+<main><svg viewBox="0 0 1200 900" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+<defs><radialGradient id="halo"><stop stop-color="#fff4ae" stop-opacity=".8"/><stop offset="1" stop-color="#ffbc65" stop-opacity="0"/></radialGradient>
+<g id="rider" fill="#090e21"><path d="M0 0l4-28q-8-14 2-22l10-9q6-12 16-3l10 9q10 6 14-15l5-17 5 3 7 1 4 6-11 1q-3 39-17 42L54 0h-4l-9-29-4 29h-4l1-31-17 1-6 30H7l4-27L3 0ZM3-49Q-5-42-5-28l-2-3q0-15 10-18"/>
+<path d="M12-54l6-30q4-8 10-5l9 14 9 2-1 3-12-1-5-6 8 25Z"/><circle cx="24" cy="-94" r="6"/><path d="M18-96l-2-8 6 4 3-6 2 6 5-4-3 9Z"/><path stroke="#090e21" fill="none" d="M44-72Q57-57 70-76"/></g></defs>
+<g id="sky" fill="#fff4ca"/>
+<path fill="#886073" d="M0 560L130 490 240 540 330 520 500 569 730 500 790 530 960 480 1200 535V730H0"/>
+<path fill="#503e60" d="M0 500Q250 630 410 575T760 558T1200 518V730H0"/>
+<path fill="#292947" d="M0 600Q310 490 630 613Q860 670 1200 515V760H0"/>
+<g id="town" fill="#16182f"><circle cy="-144" r="106" fill="url(#halo)"/><path fill="#fff6bf" d="M0-210L4-150 16-160 7-147 42-144 6-140 15-128 3-138 0-46-3-138-15-128-6-141-42-144-7-147-16-160-4-150Z"/>
+<path d="M-76 24v-40h20v-17h19V-9h13v-37a24 24 0 0 1 48 0v17h16v-50h12v62h23v41Z"/><path fill="#ffd18a" d="M-7 0v-23a7 7 0 0 1 14 0V0M-50-24h5v8h-5M44-69h4v9h-4M60-10h5v6h-5"/></g>
+<path fill="#16182f" d="M0 655Q530 695 990 558L1200 550V900H0"/>
+<path fill="#090e21" d="M0 615Q600 750 1200 554V900H0"/>
+<g id="party"><use href="#rider" x="-85"/><use href="#rider"/><use href="#rider" x="85"/></g></svg>
+<header><small>✦　 Wise Men Tracker　 ✦</small><h1 id="day"></h1><i id="dateLine"></i></header>
+<footer><nav aria-label="Christmas days"></nav><p id="remaining"></p><button id="back"></button></footer></main>
+<script>
+const $=id=>document.getElementById(id),nav=document.querySelector('nav'),main=document.querySelector('main')
+let preview=null,key='',stars=''
+for(let i=0;i<260;i++)stars+='<circle cx="'+Math.random()*1200+'" cy="'+Math.random()*500+'" r="'+(Math.random()*1.8+.4)+'" opacity="'+(Math.random()*.7+.2)+'"/>'
+$('sky').innerHTML=stars
+for(let n=1;n<=13;n++){let el=document.createElement('button');el.innerHTML='<b>'+(n===13?'✦':n)+'</b>';el.ariaLabel=n===13?'Epiphany':'Day '+n;el.onclick=()=>{preview=n;draw()};nav.append(el)}
+function season(t){let y=t.getFullYear(),m=t.getMonth(),d=t.getDate();if(m===0&&d<=6)y--;return [y,1+(Date.UTC(t.getFullYear(),m,d)-Date.UTC(y,11,25))/86400000]}
+function draw(){
+let t=new Date(),[y,today]=season(t),n=preview??today,days=13-n
+key=t.toDateString()
+$('day').textContent=n<1?'Awaiting Christmas':n===13?'Epiphany':'Day '+n+' of Christmas'
+$('dateLine').textContent=new Date(y,11,24+n).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})
+$('remaining').textContent=n<1?(1-n)+' days until Christmas':days?days+' day'+(days===1?'':'s')+' until Epiphany':'The Magi have arrived'
+$('back').hidden=preview===null;$('back').textContent='↩ Return to today'
+Array.from(nav.children).forEach((e,i)=>{e.className=i+1===today?'live':'';e.setAttribute('aria-pressed',i+1===n)})
+let r=main.offsetHeight/main.offsetWidth*4/3,s=Math.min(1,r*1.25),x=120+Math.max(0,n-1)*70,u=x/1200
+$('town').setAttribute('transform','translate(990 562) scale('+s+' '+Math.max(.75,s/r)+')')
+$('party').setAttribute('transform','translate('+x+' '+(619+270*u-331*u*u)+') scale('+s+' '+s/r+') rotate('+Math.atan((270-662*u)/1200*r)*57.3+')')
+}
+$('back').onclick=()=>{preview=null;draw()};onresize=draw;onfocus=draw;setInterval(()=>{if(key!==new Date().toDateString())draw()},1000);draw()
+</script></html>
+
