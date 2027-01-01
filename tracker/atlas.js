@@ -6,7 +6,11 @@ export function terrain(scene,region,broad,judah,water,low){
  const root=new T.Group();scene.add(root)
  function height(a,b){
  let e=region(a,b),edge=Math.min(a-31.48,33.7-a,b-34.94,36.56-b)
- if(broad&&edge<.05)e=T.MathUtils.lerp(broad(a,b),e,smooth(edge,0,.05))
+ if(broad&&edge<.09){
+ let far=0
+ for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)far+=broad(a+u*.007,b+v*.008)*(u?1:2)*(v?1:2)
+ e=T.MathUtils.lerp(far/16,e,smooth(edge,0,.09))}
+ if(b<Math.min(35.49,34.82+(a-32)*.236)&&e<0)e=0
  if(judah&&Math.abs(a-31.72)<.11&&Math.abs(b-35.22)<.1)e=T.MathUtils.lerp(e,judah(a,b),smooth(Math.min(.11-Math.abs(a-31.72),.1-Math.abs(b-35.22)),0,.02))
  return e}
  const xyz=([a,b])=>new T.Vector3((b-35.75)*east,height(a,b),(32.6-a)*south)
@@ -30,10 +34,10 @@ export function terrain(scene,region,broad,judah,water,low){
  let u=2*(i+.5)/W-1,v=2*(j+.5)/H-1,a=32.6-(v*153000+v**5*225000)/south,b=35.75+(u*104000+u**5*490000)/east
  arr[j*W+i]=T.DataUtils.toHalfFloat((height(a,b)+475)/3570)}
  let texture=new T.DataTexture(arr,W,H,T.RedFormat,T.HalfFloatType)
- texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearMipmapLinearFilter;texture.generateMipmaps=true;texture.needsUpdate=true
+ texture.anisotropy=4;texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearMipmapLinearFilter;texture.generateMipmaps=true;texture.needsUpdate=true
  // Plane UV follows the same nonlinear spacing as the terrain.
  let uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setY(i,1-uv.getY(i))
- mat.bumpMap=texture;mat.bumpScale=625
+ mat.bumpMap=texture;mat.bumpScale=152
  let relief=new T.Mesh(g,mat);root.add(relief)
  let strokeScale={value:1},trace=new T.Group();root.add(trace)
  function stroke(points,color,order,width){
