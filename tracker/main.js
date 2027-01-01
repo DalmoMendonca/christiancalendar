@@ -11,7 +11,7 @@ const clamp=T.MathUtils.clamp,lerp=T.MathUtils.lerp
 let preview=null,start=0,lastDay=-2,key='',day,m=0,angle=0,tilt=0,zoom=1,selected=-1,opened=0,turn=0,region,judah,water,paint,overview=false,lastTouch=-1e8,night=0
 let renderer,camera,scene,move,land,birth,caravanRoot,display,stillCam,relics,roots=[],pointer=new Map(),startPt,dragged=false
 let t=0,w,h,last=0,quality=Math.min(devicePixelRatio,low?1.45:1.7),previous=0,frames=0,slow=0
-function choose(i){selected=i;opened=t;turn=0;gift.textContent=['Gold','Frankincense','Myrrh'][i]||''}
+function choose(i){selected=i;main.classList.toggle('offering',i>=0);opened=t;turn=0;gift.textContent=['Gold','Frankincense','Myrrh'][i]||''}
 function reset(){angle=tilt=0;zoom=1;choose(-1);lastTouch=t}
 function overviewMode(v){overview=v;main.classList.toggle('map',v);reset()}
 function jump(i){preview=i===lastDay||preview===i?null:i;start=Date.now();reset();clock()}
@@ -38,7 +38,7 @@ function setup(){
  caravanRoot=new T.Group();scene.add(caravanRoot)
  move=caravan(caravanRoot,roots);land=world(scene,renderer,low)
  birth=nativity(scene)
- display=new T.Scene();stillCam=new T.OrthographicCamera(-1,1,1,-1,.01,20);stillCam.position.z=5
+ display=new T.Scene();stillCam=new T.OrthographicCamera(-1,1,1,-1,.01,5000);stillCam.position.z=2100
  let keyLight=new T.DirectionalLight(0xffe8ba,4.1);keyLight.position.set(3,4,3)
  let edge=new T.DirectionalLight(0xffba54,4);edge.position.set(-2,1,-1)
  display.add(keyLight,edge,new T.HemisphereLight(0xffebc4,0xdd8366,1.34))
@@ -48,7 +48,7 @@ function setup(){
  fetch('/tracker/water.json').then(r=>r.json()).then(v=>water=v)
 }
 function hit(e){
- if(!camera||overview)return -1
+ if(!camera||!w||overview)return -1
  let x=e.clientX,y=e.clientY,ray=new T.Raycaster()
  ray.setFromCamera(new T.Vector2(x/w*2-1,1-y/h*2),camera)
  let list=day===12?birth.offerings:roots
@@ -82,16 +82,16 @@ main.onpointercancel=e=>pointer.delete(e.pointerId)
 main.onpointerup=e=>{if(!pointer.delete(e.pointerId)||dragged)return
  if(overview){overviewMode(false);return}
  if(selected>=0){choose(-1);return}
- choose(hit(e))}
+ let index=hit(e);choose(index);if(index>=0){zoom=1;tilt=0}}
 main.onwheel=e=>{e.preventDefault();scale(Math.exp(clamp(e.deltaY*.002,-.38,.38)))}
 onkeydown=e=>{if(e.key==='Escape')overviewMode(false);if(e.key==='Home')jump(lastDay);if(['1','2','3'].includes(e.key))choose(+e.key-1);if(e.key.toLowerCase()==='m')overviewMode(!overview)}
 function drawGift(){
  if(selected<0)return
  let obj=relics[selected],q=still?1:T.MathUtils.smoothstep(t-opened,0,.62)
  relics.forEach((o,i)=>o.visible=i===selected)
- let s=Math.min(h*.37,w*.55)
+ let s=Math.min(h*.35,w*.53)
  stillCam.left=-w/2;stillCam.right=w/2;stillCam.top=h/2;stillCam.bottom=-h/2;stillCam.updateProjectionMatrix()
- obj.position.set(w<h?0:w*.182,w<h?-h*.087:0,0)
+ obj.position.set(w<h?0:w*.214,w<h?-h*.122:h*.034,0)
  obj.scale.setScalar(Math.max(.001,q)*s);obj.rotation.set(.23,turn+Math.sin(t*.65)*.39,0)
  if(obj.userData.smoke)obj.userData.smoke.rotation.y=t*1.45
  renderer.autoClear=false;renderer.clearDepth();renderer.render(display,stillCam);renderer.autoClear=true
@@ -115,20 +115,20 @@ function frame(now){
  if(end)birth.update(t);else move(m,t,day<0?0:1)
  let drift=auto*Math.sin(t*.105),a=angle+(end?.13:.34)*drift
  if(end)a=clamp(a,-.94,.94)
- let radius=end?Math.max(6,5.4*h/w):Math.max(13.4,14.4*h/w)
+ let radius=end?Math.max(8.7,5.4*h/w):Math.max(13.4,14.4*h/w)
  radius*=zoom*(1+.045*auto*Math.cos(.14*t))
- let mid=end?1.26:1.43,eye=end?1.65:2.32
+ let mid=end?1.94:1.43,eye=end?1.65:2.32
  if(active){
  let x=end?(selected-1)*.348:(1-selected)*4.25
- a=end?0:.36;radius=(end?3.05:4.54)*Math.max(1,h/w*.84)*zoom
- mid=end?.72:small?1.91:2.26;eye=end?1.36:2.42
- focus.set(x+(small?0:radius*.146),mid+.11,0)
+ a=end?0:.28;radius=(end?3.95:4.54)*Math.max(1,h/w*.84)*zoom
+ mid=end?.76:small?1.49:2.26;eye=end?1.36:2.42
+ focus.set(x+(small?0:radius*.222),mid+.11,0)
  }else focus.set(0,mid-.44,0)
  camGoal.set(focus.x+Math.sin(a)*radius,eye+tilt*radius+Math.max(0,radius-15)*.068,Math.cos(a)*radius)
  camGoal.y=Math.max(1.14,camGoal.y)
  let blend=still||!frames?1:1-Math.exp(-dt*5)
  camera.position.lerp(camGoal,blend);aim.lerp(focus,blend);camera.lookAt(aim)
- star.style.left=(end?50:68+Math.sin(a)*13)+'%';star.style.top=(end?9:16+Math.sin(a*.5)*3)+'%'
+ star.style.left=(end?50:68+Math.sin(a)*13)+'%';star.style.top=(end?8:16+Math.sin(a*.5)*3)+'%'
  star.style.opacity=String(.52+night*.48)
  renderer.render(scene,camera);drawGift()
  if(++frames%55===0){if(slow/55>.047&&quality>.86){quality=Math.max(.85,quality*.83);w=0}slow=0}slow+=dt

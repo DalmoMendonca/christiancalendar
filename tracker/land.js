@@ -29,10 +29,10 @@ c=mix(c,vec3(.82,.45,.29),smoothstep(.49,.79,f)*.45*smoothstep(.02,.1,y));
 float a=length(d-normalize(vec3(.81,.084,-.62)));c+=vec3(1.,.55,.19)*(.08/(.026+a)+4.*(1.-smoothstep(.018,.021,a)));
 vec2 uv=vec2(atan(d.x,-d.z),asin(d.y));vec2 q=uv*250.;c+=smoothstep(.12,.5,y)*step(.993,h(floor(q)))*exp(-33.*dot(fract(q)-.5,fract(q)-.5));
 vec3 nocturne=mix(vec3(.133,.135,.225),vec3(.006,.013,.056),smoothstep(-.05,.28,y));
-nocturne+=vec3(.029,.026,.065)*smoothstep(.42,.72,f);
+nocturne+=vec3(.029,.026,.065)*smoothstep(.42,.72,f)*smoothstep(.012,.115,y);
 float band=exp(-pow(abs(uv.x*.5+uv.y-.21)*6.,2.));
 nocturne+=band*vec3(.049,.032,.044)*f;
-nocturne+=smoothstep(.01,.12,y)*step(.965,h(floor(q)))*exp(-36.*dot(fract(q)-.5,fract(q)-.5))*1.9;
+nocturne+=smoothstep(.01,.12,y)*step(.979,h(floor(q)))*exp(-36.*dot(fract(q)-.5,fract(q)-.5))*1.9;
 c=mix(c,nocturne,night);
 c*=vec3(1.,.91,.91);
 gl_FragColor=vec4(c,1.);
@@ -114,5 +114,5 @@ return (m,sample,night)=>{
 sky.material.uniforms.night.value=night
 scene.fog.color.set(0xd18a65).lerp(new T.Color(0x313865),night)
 sun.color.set(0xffc289).lerp(new T.Color(0x98baff),night)
-sun.intensity=3.65-night*2.2;fill.color.set(0xf8e1de).lerp(new T.Color(0x8aa7ff),night);fill.groundColor.set(0xc0805e).lerp(new T.Color(0x543653),night);fill.intensity=1.15-night*.41
+sun.intensity=3.65-night*2.45;fill.color.set(0xf8e1de).lerp(new T.Color(0x8aa7ff),night);fill.groundColor.set(0xc0805e).lerp(new T.Color(0x543653),night);fill.intensity=1.15-night*.41
 if(sample!==dem||Math.abs(last-m)>8){dem=sample;rebuild(Math.floor(m/8)*8)}dust.position.x=Math.sin(m*.33)*1.8;dust.position.y=.12*Math.cos(m*.9);group.position.x=last-m;return elev}}
