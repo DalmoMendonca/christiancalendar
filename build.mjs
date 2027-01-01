@@ -25,7 +25,13 @@ let t=tiles[Math.floor(u)+','+Math.floor(v)],p=4*((Math.floor(v*256)%256)*256+Ma
 data[j*w+i]=t[p]*256+t[p+1]-32768
 }
 console.log(name,Math.min(...data.slice(0,60000)),Math.max(...data.slice(0,60000)))
-fs.writeFileSync('public/tracker/'+name+'.bin',data)
+let packed=Buffer.alloc(data.length*3),cursor=0,prev=0
+for(let v of data){
+let d=v-prev;prev=v
+let u=(d<<1)^(d>>31)
+while(u>127){packed[cursor++]=(u&127)|128;u>>>=7}
+packed[cursor++]=u}
+fs.writeFileSync('public/tracker/'+name+'.dem',packed.subarray(0,cursor))
 }
 await dem('levant',10,34.94,33.7,36.56,31.48,1024,1640)
 await dem('judah',12,35.12,31.83,35.32,31.61,512,640)

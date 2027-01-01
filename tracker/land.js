@@ -6,8 +6,13 @@ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 function hash(x,y){let n=Math.imul(x,374761393)+Math.imul(y,668265263)|0;return ((Math.imul(n^n>>>13,1274126177)>>>0)/4294967296)-.5}
 function noise(x,y){let i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;u*=u*(3-2*u);v*=v*(3-2*v);return mix(mix(hash(i,j),hash(i+1,j),u),mix(hash(i,j+1),hash(i+1,j+1),u),v)}
 export async function grid(name,w,h,l,n,r,s){
-let res=await fetch('/tracker/'+name+'.bin');if(!res.ok)throw Error(name)
-let a=new Int16Array(await res.arrayBuffer());if(a.length!==w*h)throw Error(name)
+let res=await fetch('/tracker/'+name+'.dem');if(!res.ok)throw Error(name)
+let bytes=new Uint8Array(await res.arrayBuffer()),a=new Int16Array(w*h),prev=0,j=0
+for(let i=0;i<a.length;i++){
+ let u=0,k=0,c
+ do{if(j>=bytes.length||k>14)throw Error(name);c=bytes[j++];u|=(c&127)<<k;k+=7}while(c&128)
+ a[i]=prev+=((u>>>1)^-(u&1))
+}
 return (lat,lon)=>{let x=clamp((lon-l)/(r-l)*(w-1),0,w-1.001),z=clamp((lat-n)/(s-n)*(h-1),0,h-1.001),i=Math.floor(z)*w+Math.floor(x)
 return mix(mix(a[i],a[i+1],x%1),mix(a[i+w],a[i+w+1],x%1),z%1)}}
 export function world(scene,renderer,low){
@@ -35,6 +40,18 @@ for(let i=0;i<512*512;i++){let x=i%512,y=i>>9,t=175+rand()*72+noise(x/5,y/4)*66+
 img.data.set([t,t,t,255],i*4)}ctx.putImageData(img,0,0)
 let map=new T.CanvasTexture(tex);map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4
 let groundMat=new T.MeshStandardMaterial({vertexColors:true,map,bumpMap:map,bumpScale:.055,roughness:1})
+groundMat.onBeforeCompile=s=>{
+s.vertexShader='varying vec3 patchPos;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npatchPos=position;')
+s.fragmentShader='varying vec3 patchPos;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+#include <map_fragment>
+vec2 q=vMapUv;
+float grit=texture2D(map,q*4.2).g;
+float track=smoothstep(.075,.0,abs(abs(patchPos.z)-.2));
+float ochre=texture2D(map,q*.139).r;
+diffuseColor.rgb*=vec3(.81+.36*grit,.67+.53*grit,.66+.58*grit)*(.82+.29*ochre);
+diffuseColor.rgb*=1.-.16*track*grit;
+`.replace('smoothstep(.075,.0,abs(abs(patchPos.z)-.2))','(1.-smoothstep(.0,.075,abs(abs(patchPos.z)-.2)))'))
+}
 let N=low?128:208,geo=new T.PlaneGeometry(1,1,N,N);geo.rotateX(-Math.PI/2)
 let pos=geo.attributes.position,uv=geo.attributes.uv,col=new T.BufferAttribute(new Float32Array(pos.count*3),3);geo.setAttribute('color',col)
 let ground=new T.Mesh(geo,groundMat);ground.receiveShadow=true;scene.add(ground)
@@ -44,10 +61,16 @@ let worldX=x+last
 let a=x*dx-z*dz,b=x*dz+z*dx,r=Math.hypot(x,z),k=T.MathUtils.smoothstep(Math.abs(z),1.1,11)
 let base=dem?(dem(lat-b/111200,lon+a/94400)-elev):0
 x=worldX;let detail=noise(x*.033,z*.033)*2.3+noise(x*.16,z*.16)*.39+noise(x*.6,z*.6)*.095
-return base*T.MathUtils.smoothstep(r,18,180)+k*(detail+noise(x/156,z/156)*Math.min(32,r*.12))+Math.min(.024,Math.abs(z)*.008)*noise(x*1.3,z*1.7)}
+return base*T.MathUtils.smoothstep(r,62,210)+(.16+.84*T.MathUtils.smoothstep(r,45,95))*k*(detail+noise(x/156,z/156)*Math.min(32,r*.12))+Math.min(.024,Math.abs(z)*.008)*noise(x*1.3,z*1.7)}
 let dummy=new T.Object3D(),color=new T.Color()
 function instances(g,n){let mesh=new T.InstancedMesh(g,new T.MeshStandardMaterial({roughness:1,flatShading:true}),n);mesh.receiveShadow=true;mesh.frustumCulled=false;scene.add(mesh);return mesh}
-let rocks=instances(new T.DodecahedronGeometry(1,0),low?850:2200),grass=instances(new T.ConeGeometry(.045,1,3),low?1100:3600),homes=instances(new T.BoxGeometry(),140),roofs=instances(new T.SphereGeometry(1,10,6),32),windows=instances(new T.BoxGeometry(),230)
+let stone=new T.IcosahedronGeometry(1,1)
+for(let i=0;i<stone.attributes.position.count;i++){
+ let p=stone.attributes.position,x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+ let r=1+noise(x*3+z*4,y*5)*.44
+ p.setXYZ(i,x*r,Math.min(.68,y*r),z*r)}
+stone.computeVertexNormals()
+let rocks=instances(stone,low?850:2200),grass=instances(new T.ConeGeometry(.045,1,3),low?1100:3600),homes=instances(new T.BoxGeometry(),140),roofs=instances(new T.SphereGeometry(1,10,6),32),windows=instances(new T.BoxGeometry(),230)
 rocks.castShadow=homes.castShadow=true
 function place(mesh,i,x,y,z,w,h,d,c,rx=0,ry=0,rz=0){
 dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.scale.set(w,h,d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,color.set(c).multiplyScalar(.69+rand()*.46))}
@@ -63,10 +86,10 @@ color.set(0xc79a6d).lerp(new T.Color(green?0x68683b:0x89604a),clamp(.45+k,0,1)*T
 col.setXYZ(i,color.r,color.g,color.b)}
 pos.needsUpdate=uv.needsUpdate=col.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere()
 for(let i=0;i<rocks.count;i++){
-let x=(rand()*72+m*71)%72-36,z=(rand()-.5)*42,r=(.02+rand()**6*.48)*Math.min(1,Math.abs(z)/5)
+let x=(rand()*72+m*71)%72-36,z=(rand()-.5)*42,r=(.02+rand()**6*.48)*Math.min(1,Math.abs(z)/5)*(z>0?.35:1)
 place(rocks,i,x,height(x,z),z,r*1.43,r*.83,r,rand()<.5?0x9c6949:0xd7aa7a,rand(),rand()*6,rand())}
 for(let i=0,x,z,h;i<grass.count;i++){
-if(i%12===0){x=(rand()*66+m*65)%66-33;z=(rand()<.5?-1:1)*(1.7+rand()*16);h=.15+rand()*.34}
+if(i%12===0){x=(rand()*66+m*65)%66-33;z=(rand()<.5?-1:1)*(1.7+rand()*16);h=(.15+rand()*.34)*(z>0?.59:1)}
 let X=x+rand()*.35,Z=z+rand()*.35;place(grass,i,X,height(X,Z)+h*.29,Z,.66,h*rand()+.1,.75,rand()<.4?0xc8a354:0x7d7538,rand()-.5,0,rand()*1.8-.9)}
 let near=Math.min(...days.map(d=>Math.abs(m-d))),size=near<2700?1:.42
 for(let i=0;i<homes.count;i++){

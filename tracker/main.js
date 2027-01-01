@@ -9,7 +9,7 @@ let fmt=new Intl.DateTimeFormat('en-US',{month:'long',day:'numeric'})
 let controls=['Auto','Trail','Portrait','Ridge']
 function reset(){document.querySelectorAll('.pin').forEach(el=>el.style.display='none');angle=0;zoom=1;dirty=true}
 function cameraName(){$('#cam').textContent=mode?(mode===1?'Bethlehem':'Full route'):'Camera · '+controls[shot]}
-function pause(v){paused=v;$('#pause').textContent=v?'▷':'Ⅱ';$('#pause').ariaLabel=v?'Resume motion':'Pause motion';dirty=true}
+function pause(v){if(paused&&!v&&preview!==null)previewStart+=performance.now()-animTime;paused=v;$('#pause').textContent=v?'▷':'Ⅱ';$('#pause').ariaLabel=v?'Resume motion':'Pause motion';dirty=true}
 function seek(n){preview=n;pause(false);reset();if(mode===2&&n!==null&&n<11)mode=1;buttons()}
 function buttons(){cameraName();$('#back').hidden=preview===null;$('#map').textContent=mode?'Caravan':'Route map'}
 for(let i=0;i<=12;i++){let b=document.createElement('button');b.textContent=i===12?'✦':i+1;b.ariaLabel=i===12?'Epiphany':'Day '+(i+1);b.onclick=()=>seek(i);nav.append(b)}
@@ -20,7 +20,7 @@ $('#pause').onclick=()=>pause(!paused)
 $('#about').onclick=()=>$('dialog').showModal()
 let frozen,prevKey,previewStart=0,priorPreview,stamp=0
 function update(now){
-let date=new Date(),{n,y,dates}=season(date)
+let date=new Date(paused?performance.timeOrigin+now:Date.now()),{n,y,dates}=season(date)
 if(preview!==priorPreview){previewStart=now;priorPreview=preview}
 if(preview!==null)n=preview
 let i=Math.min(11,Math.max(0,n)),seconds=(dates[i+1]-dates[i])/1000,length=days[i+1]-days[i],speed=length/seconds
@@ -42,7 +42,7 @@ $('#positions').textContent=a.toFixed(5)+'° N   '+b.toFixed(5)+'° E'+(sample?'
 $('#distance').innerHTML=n===12?(total/1000).toFixed(1)+' <span>km traveled</span>':((total-m)/1000).toFixed(4)+' <span>km'+(preview!==null?' left':'')+'</span>'
 nav.style.setProperty('--progress',(i+f)*100/13+'%')}
 return n>=0&&n<12?1:0}
-buttons();update(0)
+buttons();update(performance.now())
 function setup(){
 renderer=new T.WebGLRenderer({antialias:!low,powerPreference:'high-performance'})
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05
@@ -73,7 +73,7 @@ if(!paused){t+=dt;animTime=now}
 let walking=update(animTime)
 if(!renderer)return
 if(!w||w!==$('main').clientWidth||h!==$('main').clientHeight){
-w=$('main').clientWidth;h=$('main').clientHeight;renderer.setPixelRatio(quality);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+w=$('main').clientWidth;h=$('main').clientHeight;renderer.setPixelRatio(quality);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?52:42;camera.updateProjectionMatrix()}
 if(mode){
 let sample=mode===2?judah:region
 if(!sample){hint.hidden=false;return}
@@ -82,12 +82,12 @@ views[mode](renderer,w,h,m,t,angle,zoom)
 }else{
 land(m,m>=days[11]?judah||region:region);move(m,t,walking)
 let u=shot===0?(1-Math.cos(t*.094))*.5:0
-let a=angle+(shot===0?Math.sin(t*.093)*.82:shot===2?.58:shot===3?-1.04:0)
-let portrait=w<h,rad=(shot===2?4.1:shot===3?19:shot===1?12:11.6-4.9*u)*(portrait?(shot===2?1.55:Math.max(1.55,1.38*h/w)):1)*zoom
-let target=shot===2?4.25:shot===0?u*3.9:0
-let height=shot===3?8:shot===2?2.1:shot===0?1.85+u*1.15:1.65
-camera.position.set(target+Math.sin(a)*rad,height+Math.max(0,zoom-1)*2,Math.cos(a)*rad)
-camera.lookAt(target,shot===2?1.99:1.54+(portrait?-.48:.19),0)
+let a=angle+(w<h&&shot===0?-.36:0)+(shot===0?Math.sin(t*.093)*.82:shot===2?.58:shot===3?-1.04:0)
+let portrait=w<h,rad=(shot===2?4.1:shot===3?19:shot===1?12:11.6-4.9*u)*(portrait?(shot===2?1.7:Math.max(1.18,1.24*h/w)):1)*zoom
+let target=shot===2?4.73:shot===0?u*3.9:0
+let height=shot===3?8:shot===2?2.1:shot===0?2.32+u*1.15:2.32
+camera.position.set(target+Math.sin(a)*rad,height+Math.max(0,rad-14)*.052+Math.max(0,zoom-1)*2,Math.cos(a)*rad)
+camera.lookAt(target,shot===2?1.99:1.54+(portrait?-.94:.19),0)
 renderer.render(scene,camera)}
 hint.hidden=true;dirty=false
 if(++frames>50){if(dtSum/frames>.044&&quality>.81){quality=Math.max(.8,quality*.8);w=0}frames=0;dtSum=0}dtSum+=dt}
