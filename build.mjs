@@ -1,3 +1,4 @@
+import './checks.mjs'
 import {PNG} from 'pngjs'
 import fs from 'node:fs'
 import {build} from 'esbuild'
@@ -35,4 +36,3 @@ fs.writeFileSync('public/tracker/'+name+'.dem',packed.subarray(0,cursor))
 }
 await dem('levant',10,34.94,33.7,36.56,31.48,1024,1640)
 await dem('judah',12,35.12,31.83,35.32,31.61,512,640)
-fs.writeFileSync('public/viewport-test.html','<style>body{margin:0}iframe{border:0;transform:scale(.68);transform-origin:0 0}</style><iframe width="390" height="844" src="/tracker/"></iframe>')

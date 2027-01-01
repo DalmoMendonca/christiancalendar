@@ -10,7 +10,7 @@ let controls=['Auto','Trail','Portrait','Ridge']
 function reset(){document.querySelectorAll('.pin').forEach(el=>el.style.display='none');angle=0;zoom=1;dirty=true}
 function cameraName(){$('#cam').textContent=mode?(mode===1?'Bethlehem':'Full route'):'Camera · '+controls[shot]}
 function pause(v){if(paused&&!v&&preview!==null)previewStart+=performance.now()-animTime;paused=v;$('#pause').textContent=v?'▷':'Ⅱ';$('#pause').ariaLabel=v?'Resume motion':'Pause motion';dirty=true}
-function seek(n){preview=n;pause(false);reset();if(mode===2&&n!==null&&n<11)mode=1;buttons()}
+function seek(n){priorPreview=undefined;preview=n;pause(false);reset();if(mode===2&&n!==null&&n<11)mode=1;buttons()}
 function buttons(){cameraName();$('#back').hidden=preview===null;$('#map').textContent=mode?'Caravan':'Route map'}
 for(let i=0;i<=12;i++){let b=document.createElement('button');b.textContent=i===12?'✦':i+1;b.ariaLabel=i===12?'Epiphany':'Day '+(i+1);b.onclick=()=>seek(i);nav.append(b)}
 $('#back').onclick=()=>seek(null)
@@ -34,7 +34,7 @@ $('#title').textContent=mode===2?'Judean hills':mode===1?'Road to Bethlehem':n<0
 $('#leg').textContent=mode===2?'Jerusalem to Bethlehem':n<0?Math.ceil((dates[0]-date)/86400000)+' days until Christmas':n===12?'The Magi have arrived':(mode?stages[i][0]+' → ':'Toward ')+stages[i+1][0]
 $('#mode').textContent=n===12?'Journey complete':n<0?'Departing December 25':preview!==null?'Stage preview':'Distance to Bethlehem'
 $('#velocity').textContent=n<0||n===12?'Damascus → Bethlehem':(speed*60).toFixed(2)+' m/min   ·   '+speed.toFixed(3)+' m/s   ·   Calendar pace'
-$('#details').textContent=(total/1000).toFixed(1)+' km in 12 days · '+(total/12000).toFixed(1)+' km/day on average. '+stages[i][0]+' to '+stages[i+1][0]+' covers '+(length/1000).toFixed(1)+' km, about '+(length/1000/(i===10?2.8:4)).toFixed(1)+' hours on foot.'
+$('#details').textContent=(total/1000).toFixed(1)+' km in 12 days · '+(total/12000).toFixed(1)+' km/day on average. '+stages[i][0]+' to '+stages[i+1][0]+' covers '+(length/1000).toFixed(1)+' km, about '+(length/1000/(i===10?2.8:4)).toFixed(1)+' hours of walking.'
 Array.from(nav.children).forEach((b,j)=>{b.className=j<=n?'past':'';b.setAttribute('aria-pressed',j===n)})}
 if(now-stamp>100||dirty){stamp=now
 let [a,b]=position(m),sample=i===11&&judah?judah:region
@@ -81,8 +81,8 @@ views[mode]??=atlas(sample,mode===2)
 views[mode](renderer,w,h,m,t,angle,zoom)
 }else{
 land(m,m>=days[11]?judah||region:region);move(m,t,walking)
-let u=shot===0?(1-Math.cos(t*.094))*.5:0
-let a=angle+(w<h&&shot===0?-.36:0)+(shot===0?Math.sin(t*.093)*.82:shot===2?.58:shot===3?-1.04:0)
+let u=shot===0&&walking?(1-Math.cos(t*.094))*.5:0
+let a=walking===0&&shot===0?angle-.1+.08*Math.sin(t*.09):angle+(w<h&&shot===0?-.36:0)+(shot===0?Math.sin(t*.093)*.74:shot===2?.58:shot===3?-1.04:0)
 let portrait=w<h,rad=(shot===2?4.1:shot===3?19:shot===1?12:11.6-4.9*u)*(portrait?(shot===2?1.7:Math.max(1.18,1.24*h/w)):1)*zoom
 let target=shot===2?4.73:shot===0?u*3.9:0
 let height=shot===3?8:shot===2?2.1:shot===0?2.32+u*1.15:2.32

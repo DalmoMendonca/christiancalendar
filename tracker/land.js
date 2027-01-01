@@ -46,11 +46,11 @@ s.fragmentShader='varying vec3 patchPos;\n'+s.fragmentShader.replace('#include <
 #include <map_fragment>
 vec2 q=vMapUv;
 float grit=texture2D(map,q*4.2).g;
-float track=smoothstep(.075,.0,abs(abs(patchPos.z)-.2));
+float track=1.-smoothstep(.0,.075,abs(abs(patchPos.z)-.2));
 float ochre=texture2D(map,q*.139).r;
 diffuseColor.rgb*=vec3(.81+.36*grit,.67+.53*grit,.66+.58*grit)*(.82+.29*ochre);
 diffuseColor.rgb*=1.-.16*track*grit;
-`.replace('smoothstep(.075,.0,abs(abs(patchPos.z)-.2))','(1.-smoothstep(.0,.075,abs(abs(patchPos.z)-.2)))'))
+`)
 }
 let N=low?128:208,geo=new T.PlaneGeometry(1,1,N,N);geo.rotateX(-Math.PI/2)
 let pos=geo.attributes.position,uv=geo.attributes.uv,col=new T.BufferAttribute(new Float32Array(pos.count*3),3);geo.setAttribute('color',col)
@@ -70,7 +70,7 @@ for(let i=0;i<stone.attributes.position.count;i++){
  let r=1+noise(x*3+z*4,y*5)*.44
  p.setXYZ(i,x*r,Math.min(.68,y*r),z*r)}
 stone.computeVertexNormals()
-let rocks=instances(stone,low?850:2200),grass=instances(new T.ConeGeometry(.045,1,3),low?1100:3600),homes=instances(new T.BoxGeometry(),140),roofs=instances(new T.SphereGeometry(1,10,6),32),windows=instances(new T.BoxGeometry(),230)
+let rocks=instances(stone,low?850:2200),grass=instances(new T.ConeGeometry(.045,1,3),low?1100:3600),homes=instances(new T.BoxGeometry(),140),roofs=instances(new T.SphereGeometry(1,10,6),32),windows=instances(new T.BoxGeometry(),230),ledges=instances(new T.BoxGeometry(),140),doors=instances(new T.BoxGeometry(),140)
 rocks.castShadow=homes.castShadow=true
 function place(mesh,i,x,y,z,w,h,d,c,rx=0,ry=0,rz=0){
 dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.scale.set(w,h,d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,color.set(c).multiplyScalar(.69+rand()*.46))}
@@ -93,15 +93,15 @@ if(i%12===0){x=(rand()*66+m*65)%66-33;z=(rand()<.5?-1:1)*(1.7+rand()*16);h=(.15+
 let X=x+rand()*.35,Z=z+rand()*.35;place(grass,i,X,height(X,Z)+h*.29,Z,.66,h*rand()+.1,.75,rand()<.4?0xc8a354:0x7d7538,rand()-.5,0,rand()*1.8-.9)}
 let near=Math.min(...days.map(d=>Math.abs(m-d))),size=near<2700?1:.42
 for(let i=0;i<homes.count;i++){
-let x=40+rand()*85,z=-105-rand()*72,y=height(x,z),w=4+rand()*5,h=(4+rand()*9)*size
+let x=(m>=total-50?-12:40)+rand()*85,z=-105-rand()*72,y=height(x,z),w=4+rand()*5,h=(4+rand()*9)*size
 place(homes,i,x,y+h*.32,z,w,h*1.36,6,0xd7ad86)
-if(i<roofs.count)place(roofs,i,x,y+h,z,2.3,1.85,2.3,0xe9cba0)
+place(ledges,i,x,y+h,z,w+.3,.27,6.25,0xe7c499);place(doors,i,x,y+1.2,z+3.04,1.2,2.6,.14,0x3e2217);if(i<roofs.count)place(roofs,i,x,y+h,z,2.3,1.85,2.3,0xe9cba0)
 if(i<115)for(let j=0;j<2;j++)place(windows,i*2+j,x+j*2-1,y+h*.66,z+3.02,.63,1,.1,rand()<.3?0xffbb55:0x492e27)}
-for(let mesh of [rocks,grass,homes,roofs,windows])mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
+for(let mesh of [rocks,grass,homes,roofs,windows,ledges,doors])mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
 }
 let motes=new T.BufferGeometry(),points=[]
 for(let i=0;i<360;i++)points.push(rand()*30-15,rand()**3*3,rand()*14-11)
 motes.setAttribute('position',new T.Float32BufferAttribute(points,3))
 let dust=new T.Points(motes,new T.PointsMaterial({size:.018,opacity:.38,color:0xffd18c,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));scene.add(dust)
-let group=new T.Group();scene.add(group);group.add(ground,rocks,grass,homes,roofs,windows)
+let group=new T.Group();scene.add(group);group.add(ground,rocks,grass,homes,roofs,windows,ledges,doors)
 return (m,sample)=>{if(sample!==dem||Math.abs(last-m)>8){dem=sample;rebuild(Math.floor(m/8)*8)}dust.position.x=Math.sin(m*.33)*1.8;dust.position.y=.12*Math.cos(m*.9);group.position.x=last-m;return elev}}
