@@ -23,11 +23,23 @@ overlay(tube,0xfff0cb,2)
 let done=overlay(tube.clone(),0xff9e36,3)
 for(let d of days.filter(x=>x>=start))overlay(new T.SphereGeometry(H*.0055,12,8),0xffe8b2,4).position.copy(pt(d))
 let dot=overlay(new T.SphereGeometry(H*.009,16,10),0xffffff,6),ring=overlay(new T.RingGeometry(.77,1,32),0xffc05d,5)
+let labels=(local?[11,12]:[0,4,6,10,12]).map(i=>{
+ let el=document.createElement('span');el.textContent=stages[i][0].replace('The Jordan Valley','Jordan Valley')
+ el.className='pin';document.querySelector('main').append(el)
+ return [el,pt(days[i]),i]})
 return (renderer,w,h,m,t,angle,zoom)=>{
 let span=Math.max(H*1.48,W*.77*h/w)*zoom
 cam.left=-span*w/h/2;cam.right=-cam.left;cam.top=span*.5;cam.bottom=-cam.top;cam.updateProjectionMatrix()
 let target=pt(Math.max(start,m));target.y=0;target.lerp(new T.Vector3(0,0,0),Math.min(1,zoom))
-cam.position.set(Math.sin(angle)*H*.91,H*2,Math.cos(angle)*H*.91).add(target);cam.lookAt(target)
+cam.position.set(Math.sin(angle)*H*.91,H*2,Math.cos(angle)*H*.91).add(target);cam.lookAt(target);cam.updateMatrixWorld()
+let shift=w>h?.155:0
+cam.setViewOffset(w,h,-shift*w,0,w,h)
+for(let [el,v,i] of labels){
+let q=v.clone().project(cam);el.style.display='block';el.style.left=((q.x+1)*50)+'%';el.style.top=((1-q.y)*50)+'%'
+el.style.transform=i===0||i===4?'translate(calc(-100% - 9px),-55%)':'translate(10px,-50%)'
+if(!local&&i===10)el.style.transform='translate(12px,-115%)'
+if(!local&&i===12)el.style.transform='translate(10px,10%)'
+}
 dot.visible=ring.visible=m>=start;dot.position.copy(pt(Math.max(start,m)));ring.position.copy(dot.position);ring.quaternion.copy(cam.quaternion);ring.scale.setScalar(H*(.016+.004*Math.sin(t*3)))
 let j=Math.max(0,pts.findIndex((_,i)=>start+(total-start)*i/900>=m))
 done.geometry.setDrawRange(0,Math.floor(900*pts.slice(1,j+1).reduce((s,p,i)=>s+p.distanceTo(pts[i]),0)/tube.parameters.path.getLength())*30)

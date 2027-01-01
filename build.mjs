@@ -29,3 +29,4 @@ fs.writeFileSync('public/tracker/'+name+'.bin',data)
 }
 await dem('levant',10,34.94,33.7,36.56,31.48,1024,1640)
 await dem('judah',12,35.12,31.83,35.32,31.61,512,640)
+fs.writeFileSync('public/viewport-test.html','<style>body{margin:0}iframe{border:0;transform:scale(.68);transform-origin:0 0}</style><iframe width="390" height="844" src="/tracker/"></iframe>')

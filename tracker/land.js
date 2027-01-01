@@ -23,7 +23,7 @@ vec2 p=d.xz/(y+.018)*vec2(1.1,3.3);float f=n(p)*.5+n(p*2.1)*.27+n(p*4.4)*.13+n(p
 c=mix(c,vec3(.82,.45,.29),smoothstep(.49,.79,f)*.45*smoothstep(.02,.1,y));
 float a=length(d-normalize(vec3(.81,.084,-.62)));c+=vec3(1.,.55,.19)*(.08/(.026+a)+4.*(1.-smoothstep(.018,.021,a)));
 vec2 uv=vec2(atan(d.x,-d.z),asin(d.y));vec2 q=uv*250.;c+=smoothstep(.12,.5,y)*step(.993,h(floor(q)))*exp(-33.*dot(fract(q)-.5,fract(q)-.5));
-vec2 v=abs(uv-vec2(.34,.235));float R=length(v);c+=vec3(1.,.81,.48)*(.004/(R+.0001)+exp(-v.x*1200.-v.y*24.)*3.+exp(-v.y*1500.-v.x*46.)*3.);
+vec2 v=abs(uv-vec2(.34,.184));float R=length(v);c+=vec3(1.,.81,.48)*(.009/(R+.0001)+exp(-v.x*650.-v.y*18.)*3.+exp(-v.y*850.-v.x*32.)*3.);
 gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
@@ -40,9 +40,10 @@ let pos=geo.attributes.position,uv=geo.attributes.uv,col=new T.BufferAttribute(n
 let ground=new T.Mesh(geo,groundMat);ground.receiveShadow=true;scene.add(ground)
 let dem=null,last=-1e8,start=0,lat,lon,elev,dx,dz
 function height(x,z){
+let worldX=x+last
 let a=x*dx-z*dz,b=x*dz+z*dx,r=Math.hypot(x,z),k=T.MathUtils.smoothstep(Math.abs(z),1.1,11)
 let base=dem?(dem(lat-b/111200,lon+a/94400)-elev):0
-let detail=noise(x*.033,z*.033)*2.3+noise(x*.16,z*.16)*.39+noise(x*.6,z*.6)*.095
+x=worldX;let detail=noise(x*.033,z*.033)*2.3+noise(x*.16,z*.16)*.39+noise(x*.6,z*.6)*.095
 return base*T.MathUtils.smoothstep(r,18,180)+k*(detail+noise(x/156,z/156)*Math.min(32,r*.12))+Math.min(.024,Math.abs(z)*.008)*noise(x*1.3,z*1.7)}
 let dummy=new T.Object3D(),color=new T.Color()
 function instances(g,n){let mesh=new T.InstancedMesh(g,new T.MeshStandardMaterial({roughness:1,flatShading:true}),n);mesh.receiveShadow=true;mesh.frustumCulled=false;scene.add(mesh);return mesh}
@@ -56,16 +57,16 @@ let a=position(Math.max(0,m-50)),b=position(Math.min(total,m+50)),ang=Math.atan2
 let curve=u=>u*19+Math.sign(u)*Math.pow(Math.abs(u),4)*2250
 for(let i=0;i<pos.count;i++){
 let x=curve(i%(N+1)/N*2-1),z=curve(Math.floor(i/(N+1))/N*2-1),y=height(x,z)
-pos.setXYZ(i,x,y,z);uv.setXY(i,x/3,z/3)
-let green=m>days[5]&&m<days[10],k=noise(x/38,z/38)+noise(x/11,z/11)*.41
-color.set(0xc79a6d).lerp(new T.Color(green?0x68683b:0x89604a),clamp(.45+k,0,1)*T.MathUtils.smoothstep(Math.abs(z),.8,3)).multiplyScalar(1+noise(x*.55,z*.55)*.17)
+pos.setXYZ(i,x,y,z);uv.setXY(i,(x+m%3)/3,z/3)
+let green=m>days[5]&&m<days[10],k=noise((x+m)/38,z/38)+noise((x+m)/11,z/11)*.41
+color.set(0xc79a6d).lerp(new T.Color(green?0x68683b:0x89604a),clamp(.45+k,0,1)*T.MathUtils.smoothstep(Math.abs(z),.8,3)).multiplyScalar(1+noise((x+m)*.55,z*.55)*.17)
 col.setXYZ(i,color.r,color.g,color.b)}
 pos.needsUpdate=uv.needsUpdate=col.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere()
 for(let i=0;i<rocks.count;i++){
-let x=rand()*72-36,z=(rand()-.5)*42,r=(.02+rand()**6*.48)*Math.min(1,Math.abs(z)/5)
+let x=(rand()*72+m*71)%72-36,z=(rand()-.5)*42,r=(.02+rand()**6*.48)*Math.min(1,Math.abs(z)/5)
 place(rocks,i,x,height(x,z),z,r*1.43,r*.83,r,rand()<.5?0x9c6949:0xd7aa7a,rand(),rand()*6,rand())}
 for(let i=0,x,z,h;i<grass.count;i++){
-if(i%12===0){x=rand()*66-33;z=(rand()<.5?-1:1)*(1.7+rand()*16);h=.15+rand()*.34}
+if(i%12===0){x=(rand()*66+m*65)%66-33;z=(rand()<.5?-1:1)*(1.7+rand()*16);h=.15+rand()*.34}
 let X=x+rand()*.35,Z=z+rand()*.35;place(grass,i,X,height(X,Z)+h*.29,Z,.66,h*rand()+.1,.75,rand()<.4?0xc8a354:0x7d7538,rand()-.5,0,rand()*1.8-.9)}
 let near=Math.min(...days.map(d=>Math.abs(m-d))),size=near<2700?1:.42
 for(let i=0;i<homes.count;i++){
@@ -75,5 +76,9 @@ if(i<roofs.count)place(roofs,i,x,y+h,z,2.3,1.85,2.3,0xe9cba0)
 if(i<115)for(let j=0;j<2;j++)place(windows,i*2+j,x+j*2-1,y+h*.66,z+3.02,.63,1,.1,rand()<.3?0xffbb55:0x492e27)}
 for(let mesh of [rocks,grass,homes,roofs,windows])mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
 }
+let motes=new T.BufferGeometry(),points=[]
+for(let i=0;i<360;i++)points.push(rand()*30-15,rand()**3*3,rand()*14-11)
+motes.setAttribute('position',new T.Float32BufferAttribute(points,3))
+let dust=new T.Points(motes,new T.PointsMaterial({size:.018,opacity:.38,color:0xffd18c,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));scene.add(dust)
 let group=new T.Group();scene.add(group);group.add(ground,rocks,grass,homes,roofs,windows)
-return (m,sample)=>{if(sample!==dem||Math.abs(last-m)>16){dem=sample;rebuild(m)}group.position.x=last-m;return elev}}
+return (m,sample)=>{if(sample!==dem||Math.abs(last-m)>8){dem=sample;rebuild(Math.floor(m/8)*8)}dust.position.x=Math.sin(m*.33)*1.8;dust.position.y=.12*Math.cos(m*.9);group.position.x=last-m;return elev}}

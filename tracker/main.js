@@ -7,7 +7,7 @@ const $=s=>document.querySelector(s),nav=$('nav'),hint=$('#hint'),low=matchMedia
 let preview=null,paused=false,mode=0,shot=reduced?1:0,angle=0,zoom=1,t=0,m=0,last=0,dirty=true,renderer,scene,camera,land,move,region,judah,views=[],quality=Math.min(devicePixelRatio,low?1.22:1.65),w=0,h=0
 let fmt=new Intl.DateTimeFormat('en-US',{month:'long',day:'numeric'})
 let controls=['Auto','Trail','Portrait','Ridge']
-function reset(){angle=0;zoom=1;dirty=true}
+function reset(){document.querySelectorAll('.pin').forEach(el=>el.style.display='none');angle=0;zoom=1;dirty=true}
 function cameraName(){$('#cam').textContent=mode?(mode===1?'Bethlehem':'Full route'):'Camera · '+controls[shot]}
 function pause(v){paused=v;$('#pause').textContent=v?'▷':'Ⅱ';$('#pause').ariaLabel=v?'Resume motion':'Pause motion';dirty=true}
 function seek(n){preview=n;pause(false);reset();if(mode===2&&n!==null&&n<11)mode=1;buttons()}
@@ -83,11 +83,11 @@ views[mode](renderer,w,h,m,t,angle,zoom)
 land(m,m>=days[11]?judah||region:region);move(m,t,walking)
 let u=shot===0?(1-Math.cos(t*.094))*.5:0
 let a=angle+(shot===0?Math.sin(t*.093)*.82:shot===2?.58:shot===3?-1.04:0)
-let portrait=w<h,rad=(shot===2?4.1:shot===3?19:shot===1?12:10.8-4.1*u)*(portrait?(shot===2?1.3:1.82):1)*zoom
+let portrait=w<h,rad=(shot===2?4.1:shot===3?19:shot===1?12:11.6-4.9*u)*(portrait?(shot===2?1.55:Math.max(1.55,1.38*h/w)):1)*zoom
 let target=shot===2?4.25:shot===0?u*3.9:0
-let height=shot===3?8:shot===2?2.1:shot===0?1.18+u*2.3:1.55
+let height=shot===3?8:shot===2?2.1:shot===0?1.85+u*1.15:1.65
 camera.position.set(target+Math.sin(a)*rad,height+Math.max(0,zoom-1)*2,Math.cos(a)*rad)
-camera.lookAt(target,shot===2?1.99:1.54+(portrait?-.34:.22),0)
+camera.lookAt(target,shot===2?1.99:1.54+(portrait?-.48:.19),0)
 renderer.render(scene,camera)}
 hint.hidden=true;dirty=false
 if(++frames>50){if(dtSum/frames>.044&&quality>.81){quality=Math.max(.8,quality*.8);w=0}frames=0;dtSum=0}dtSum+=dt}

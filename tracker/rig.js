@@ -2,6 +2,19 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 const tau=Math.PI*2
 const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,side:T.DoubleSide})
+mat.onBeforeCompile=s=>{
+s.vertexShader='varying vec3 textile;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n textile=position;')
+s.fragmentShader='varying vec3 textile;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+#include <color_fragment>
+vec3 q=abs(textile);
+float weave=sin(q.y*1310.)*sin((q.x+q.z)*1490.);
+float falloff=1.-smoothstep(.001,.007,length(fwidth(textile)));
+float grain=fract(sin(dot(floor(textile*vec3(400.,164.,313.)),vec3(19.3,97.4,21.5)))*19354.);
+diffuseColor.rgb*=.92+.15*grain+.21*weave*falloff;
+float fold=sin(q.x*44.+sin(q.y*8.)+q.z*31.);
+diffuseColor.rgb*=.94+.06*fold;
+`)
+}
 function group(parent,x=0,y=0,z=0){let o=new T.Group();parent.add(o);o.position.set(x,y,z);return o}
 function sculpt(parent,fn){
 let parts=[]
@@ -27,9 +40,16 @@ fn(oval,band,rope,loft)
 let mesh=new T.Mesh(mergeGeometries(parts),mat);mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh);parts.forEach(g=>g.dispose())}
 export function caravan(scene){
 let units=[]
+let shadow=document.createElement('canvas');shadow.width=shadow.height=96
+let ctx=shadow.getContext('2d'),fade=ctx.createRadialGradient(48,48,0,48,48,48)
+fade.addColorStop(0,'#190b05dc');fade.addColorStop(.45,'#190b0561');fade.addColorStop(1,'#190b0500')
+ctx.fillStyle=fade;ctx.fillRect(0,0,96,96)
+const ao=new T.MeshBasicMaterial({map:new T.CanvasTexture(shadow),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2})
+function contact(root,w,d){let m=new T.Mesh(new T.PlaneGeometry(w,d).rotateX(-Math.PI/2),ao);root.add(m);m.position.y=.012;return m}
 for(let i=0;i<3;i++){
 let root=group(scene),body=group(root),rider=group(body,0,1.99,0)
 let fur=[0xae7040,0x814b30,0xc19058][i],robe=[0x214c57,0x962f20,0x4d3561][i],wrap=[0xefcc91,0xe3aa54,0xc2ae93][i],skin=[0x98532f,0x633820,0xb67549][i],gold=0xe5a449,hide=0x502419,dark=0x1c1615
+contact(root,3.1,1)
 sculpt(body,(o,b,r,l)=>{
 o(fur,0,1.39,0,.96,.43,.36);o(fur,-.14,1.68,0,.54,.37,.31)
 o(fur,.62,1.34,0,.36,.42,.31);o(fur,-.64,1.4,0,.38,.41,.32)
@@ -44,6 +64,9 @@ o(0xffe1bb,1.53,2.334,.131*s,.006,.006,.004)
 o(dark,1.802,2.23,.07*s,.028,.012,.008,-.3)
 r(hide,[[1.42,2.42,.08*s],[1.48,2.22,.131*s],[1.71,2.18,.096*s],[1.72,2.306,.056*s]],.014)
 r(hide,[[1.67,2.183,.106*s],[1.2,1.96,.218*s],[.85,1.944,.27*s],[.344,2.27,.16*s]],.007)
+for(let j=0;j<6;j++)o(0x332116,1.518-j*.004,2.35+j*.001,.123*s,.017,.003,.014,.16)
+r(gold,[[1.35,2.371,.098*s],[1.443,2.291,.134*s],[1.522,2.227,.147*s]],.006)
+for(let j=0;j<10;j++)o(j%2?0x9b321b:gold,1.44+j*.026,2.22-.028*Math.sin(j*.27),s*.128,.011,.018,.011)
 o(gold,1.5,2.224,.14*s,.035,.037,.01)
 o(robe,-.12,1.57,s*.32,.68,.323,.089)
 for(let k=0;k<15;k++){
@@ -81,23 +104,33 @@ for(let j=0;j<5;j++)o(wrap,-.007,.825+j*.027,0,.151-j*.006,.056,.141-j*.006,(j%2
 b(gold,0,.866,0,.148,.14,.14,.009,.098);o(robe,.14,.885,0,.022,.035,.021)
 l(wrap,[[-.28,-.48,0,.074,.345],[.04,-.33,0,.093,.292],[.35,-.24,0,.089,.283],[.56,-.144,0,.086,.254],[.63,-.056,0,.101,.188],[.82,-.082,0,.06,.122]],.1)
 for(let k=0;k<3;k++)r(k===1?gold:wrap,[[-.144,.56,-.191],[.09,.492,-.174],[.149,.41-k*.033,0],[.09,.492,.174],[-.144,.56,.191]],.018)
+for(let s of [-1,1]){
+r(gold,[[.05,.505,s*.193],[.111,.456,s*.166],[.14,.28,s*.102],[.196,.028,s*.15],[.35,-.123,s*.337],[.345,-.517,s*.39]],.009)
+for(let k=0;k<10;k++)o(k%2?gold:wrap,.195+.134*Math.cos(k*.32),-.516,.379*s+.091*s*Math.sin(k*.32),.011,.017,.01,.7)
+o(0x281610,.093,.791,s*.064,.032,.009,.021,.16)
+o(0xffede0,.104,.764,s*.053,.016,.009,.018)
+o(dark,.114,.764,s*.058,.008,.009,.009)
+}
+for(let k=0;k<17;k++){let z=(k-8)/100;r(i===2?0x918777:0x251613,[[.12-.038*Math.abs(z)*10,.69,z],[.149-.04*Math.abs(z)*10,.63,z],[.127,.556-i*.018+Math.abs(z)*.69,z*.64]],.008)}
 o(gold,.157,.373,0,.025,.042,.032)
 })
 let legs=[]
 for(let front of [-1,1])for(let s of [-1,1]){
-let hip=group(root,front*.648,1.36,.198*s),knee=group(hip,0,-.66,0),foot=group(knee,0,-.61,0)
+let hip=group(root,front*.648,1.24,.198*s),knee=group(hip,0,-.66,0),foot=group(knee,0,-.61,0)
 sculpt(hip,(o,b,r,l)=>{l(fur,[[-.68,0,0,.065,.056],[-.49,-front*.05,0,.078,.066],[-.22,-front*.063,0,.148,.125],[.02,0,0,.211,.14],[.2,0,0,.07,.071]]);o(fur,0,-.653,0,.083,.096,.071)})
 sculpt(knee,(o,b,r,l)=>{l(fur,[[-.64,0,0,.04,.047],[-.46,-.012,0,.039,.04],[-.22,0,0,.041,.044],[0,0,0,.064,.053]]);o(fur,0,-.55,0,.054,.066,.049)})
 sculpt(foot,o=>o(0x56362a,.045,-.034,0,.123,.059,.074,.04))
-legs.push({hip,knee,foot,offset:s*Math.PI/2+front*.24})}
+legs.push({shade:contact(root,.47,.26),hip,knee,foot,offset:s*Math.PI/2+front*.24})}
 units.push({root,body,rider,legs})}
 return (meters,time,moving)=>{
 units.forEach(({root,body,rider,legs},i)=>{
 let phase=meters*2*Math.PI/2.15+i*1.97
 root.position.set((1-i)*4.25,0,[.12,-.32,.3][i]);body.position.y=.011*Math.sin(time*1.7+i)+moving*.032*Math.cos(phase*2)
 rider.rotation.x=.023*Math.sin(phase);rider.rotation.z=.025*Math.sin(time+i)+.025*Math.cos(phase*2)
-for(let {hip,knee,foot,offset} of legs){
-let a=phase+offset,dx=.49*Math.sin(a)*moving,dy=1.27-.13*Math.max(0,Math.cos(a))*moving-.1*dx*dx/.25
+for(let {shade,hip,knee,foot,offset} of legs){
+let cycle=((phase+offset)/tau+1)%1,swing=Math.max(0,(cycle-.5)*2)
+let dx=moving*(cycle<.5?.5375-cycle*2.15:-.5375+1.075*swing*swing*(3-2*swing)),dy=1.146-.178*Math.sin(Math.PI*swing)*moving
+shade.position.set(hip.position.x+dx+.045,.013,hip.position.z);shade.scale.setScalar(1-.58*Math.sin(Math.PI*swing)*moving)
 let bend=Math.acos(T.MathUtils.clamp((dx*dx+dy*dy-.66**2-.61**2)/(2*.66*.61),-1,1))
 hip.rotation.z=Math.atan2(dx,dy)+Math.atan2(.61*Math.sin(bend),.66+.61*Math.cos(bend));knee.rotation.z=-bend;foot.rotation.z=bend-hip.rotation.z
 }})}
