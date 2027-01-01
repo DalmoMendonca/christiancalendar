@@ -1,7 +1,29 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10162a"><title>The Journey of the Magi</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10162a"><title>The Journey of the Magi</title>
+<meta name="description" content="Follow the Magi to Bethlehem through the twelve days of Christmas. Explore the road in 3D, discover their gifts, and visit the Nativity.">
+<link rel="canonical" href="https://christmas.dalmo.ai/tracker/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="The Journey of the Magi">
+<meta property="og:description" content="Follow the Magi to Bethlehem through the twelve days of Christmas. Explore the road in 3D, discover their gifts, and visit the Nativity.">
+<meta property="og:url" content="https://christmas.dalmo.ai/tracker/">
+<meta property="og:image" content="https://christmas.dalmo.ai/tracker/journey.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Three riders crossing the hills at dusk beneath the Star of Bethlehem">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The Journey of the Magi">
+<meta name="twitter:description" content="Follow the Magi to Bethlehem through the twelve days of Christmas. Explore the road in 3D, discover their gifts, and visit the Nativity.">
+<meta name="twitter:image" content="https://christmas.dalmo.ai/tracker/journey.jpg">
+<meta name="twitter:image:alt" content="Three riders beneath the Star of Bethlehem">
+<link rel="icon" type="image/png" sizes="32x32" href="/tracker/star-32.png">
+<link rel="icon" type="image/svg+xml" href="/tracker/star.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/tracker/star-180.png">
+<link rel="manifest" href="/tracker/site.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Magi">
+<link rel="modulepreload" href="/tracker/app.js">
 <link rel="preload" href="/tracker/normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face{font-family:Fell;src:url(/tracker/normal.woff2)}@font-face{font-family:Fell;src:url(/tracker/italic.woff2);font-style:italic}
+@font-face{font-family:Fell;font-display:swap;src:url(/tracker/normal.woff2)}@font-face{font-family:Fell;font-display:swap;src:url(/tracker/italic.woff2);font-style:italic}
 *{box-sizing:border-box}body{margin:0;background:#101627;color:#fff1cc;font:20px Fell,serif;overflow:hidden;user-select:none;-webkit-user-select:none}main{position:relative;height:100dvh;touch-action:none;isolation:isolate;background:linear-gradient(#101627,#364961 48%,#b97e55 62%,#251b18 65%,#0f111a)}
 canvas,#shade,#sky{position:absolute;inset:0;width:100%;height:100%}canvas{cursor:grab}canvas:active{cursor:grabbing}#shade,#sky,footer,#gift{pointer-events:none}
 #shade{background:linear-gradient(transparent 62%,#090b160d 68%,#080b15d9 100%),radial-gradient(ellipse 74% 70% at 50% 45%,transparent 43%,#0e071739 100%)}
@@ -24,5 +46,18 @@ button:hover,button[aria-pressed=true]{color:#fff6dc}button[aria-pressed=true]:a
 #stage{font:italic clamp(15px,1.6vw,21px) Fell,serif;display:block;margin-bottom:4px;color:#ffdc99}
 #stage:empty,.offering #stage{display:none}
 @media(max-width:480px){h1{font-size:clamp(22px,6.6vw,30px)}}
-</style>
-<main><div id="labels" hidden><i id="marker"></i></div><button id="today" hidden>↶  Return to today</button><div id="shade"></div><div id="gift" aria-live="polite"></div><footer><span id="stage"></span><h1></h1><nav aria-label="Twelve days of Christmas"></nav></footer><div id="notice"></div></main><script type="module" src="/tracker/app.js"></script></html>
+
+#share{position:absolute;z-index:5;right:max(10px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:44px;display:grid;place-items:center;color:#fff1d3;filter:drop-shadow(0 1px 3px #23121f);opacity:.85}
+#share:hover,#share:focus-visible{opacity:1}
+#feedback{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 48px);right:max(18px,env(safe-area-inset-right));font:italic 17px Fell,serif;text-shadow:0 1px 4px #100814;pointer-events:none}
+button{transition:color .25s,opacity .25s;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:1px solid #ffdc98;outline-offset:-3px;border-radius:4px}
+nav button{color:#fff0cfcc}
+nav button[aria-pressed=true]{text-shadow:0 0 12px #ffbe59}
+#shade{background:linear-gradient(#070c2045,transparent 15%,transparent 61%,#090b1611 68%,#080b15e8 100%),radial-gradient(ellipse 76% 72% at 50% 45%,transparent 43%,#0e07173d)}
+main{height:100vh;height:100dvh}
+footer{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+@media(prefers-reduced-motion:reduce){#marker:after{animation:none}button{transition:none}}
+@media(max-height:490px){#share,#today{top:env(safe-area-inset-top)}}
+</style></head><body>
+<main><div id="labels" hidden><i id="marker"></i></div><button id="today" hidden>↶  Return to today</button><button id="share" aria-label="Share the journey" title="Share the journey"><svg width="21" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 26" aria-hidden="true"><path d="M12 16V2m-5 5 5-5 5 5M6 11H3v12h18V11h-3"/></svg></button><span id="feedback" role="status"></span><div id="shade"></div><div id="gift" aria-live="polite"></div><footer><span id="stage"></span><h1 aria-live="polite">The Journey of the Magi</h1><nav aria-label="Twelve days of Christmas"></nav></footer><div id="notice"></div></main><script type="module" src="/tracker/app.js"></script></body></html>

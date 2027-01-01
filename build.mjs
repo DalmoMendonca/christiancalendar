@@ -66,3 +66,12 @@ if(side(a,b,c)*side(a,b,d)<0&&side(c,d,a)*side(c,d,b)<0) {crossings++;if(a[1]>32
 }}
 if(crossings!==1)throw Error('Expected a single mapped river crossing')
 
+
+await import('./identity.mjs')
+fs.writeFileSync('public/tracker/site.webmanifest',JSON.stringify({
+ name:'The Journey of the Magi',short_name:'Magi',start_url:'/tracker/',scope:'/tracker/',display:'standalone',background_color:'#101627',theme_color:'#10162a',
+ icons:[192,512].map(n=>({src:'star-'+n+'.png',sizes:n+'x'+n,type:'image/png'}))
+}))
+fs.writeFileSync('public/robots.txt','User-agent: *\nAllow: /\nSitemap: https://christmas.dalmo.ai/sitemap.xml\n')
+fs.writeFileSync('public/sitemap.xml','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://christmas.dalmo.ai/tracker/</loc></url></urlset>')
+fs.writeFileSync('public/_headers','/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n/tracker/*.woff2\n  Cache-Control: public, max-age=604800\n')

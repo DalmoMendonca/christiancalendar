@@ -15,7 +15,7 @@ function choose(i){selected=i;main.classList.toggle('offering',i>=0);opened=t;tu
 function reset(){angle=tilt=0;zoom=1;choose(-1);lastTouch=t}
 function overviewMode(v){overview=v;desired=v?1:0;orbit=pitch=0;reset();if(v)zoom=1.75}
 today.onclick=()=>jump(lastDay)
-function jump(i){preview=i===lastDay||preview===i?null:i;start=Date.now();overviewMode(false);clock()}
+function jump(i){preview=i===lastDay||preview===i?null:i;start=Date.now();overviewMode(false);clock();history.replaceState(null,"",location.pathname+location.search+(preview===null?"":preview===12?"#epiphany":"#day-"+(preview+1)))}
 for(let i=0;i<13;i++){let el=document.createElement('button');el.textContent=i===12?'✧':i+1;el.ariaLabel=i===12?'Epiphany':'Day '+(i+1);el.onclick=()=>jump(i);nav.append(el)}
 function clock(){
  let date=new Date(),{n,dates}=season(date);lastDay=n
@@ -32,7 +32,7 @@ function clock(){
  key=next;choose(-1)
  $('#stage').textContent=preview!==null&&day<12?stages[day][0]+'  –  '+stages[day+1][0]:''
  $('h1').textContent=day<0?'The Journey of the Magi':day===12?'Epiphany':'The '+titles[day]+' Day of Christmas'
- Array.from(nav.children).forEach((b,j)=>{b.className=j===n?'current':'';b.setAttribute('aria-pressed',j===day)})
+ Array.from(nav.children).forEach((b,j)=>{if(j===n)b.setAttribute('aria-current','date');else b.removeAttribute('aria-current');b.className=j===n?'current':'';b.setAttribute('aria-pressed',j===day)})
  }}
 function setup(){
  renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
@@ -160,6 +160,24 @@ function frame(now){
  renderer.render(scene,camera);drawGift()
  if(++frames%55===0){if(slow/55>.047&&quality>.86){quality=Math.max(.85,quality*.83);w=0}slow=0}slow+=dt
 }
-clock()
+function readLink(){
+ const match=/^#day-([1-9]|1[0-2])$/.exec(location.hash)
+ preview=location.hash==='#epiphany'?12:match?Number(match[1])-1:null
+ overviewMode(false);clock()
+}
+addEventListener('hashchange',readLink)
+let feedbackTimer
+$('#share').onclick=async()=>{
+ const target=new URL('/tracker/',location.origin)
+ if(preview!==null)target.hash=preview===12?'epiphany':'day-'+(preview+1)
+ let data={title:'The Journey of the Magi',url:target.href}
+ if(navigator.share)try{await navigator.share(data);return}catch(err){if(err.name==='AbortError')return}
+ try{
+ await navigator.clipboard.writeText(target.href)
+ $('#feedback').textContent='Link copied'
+ clearTimeout(feedbackTimer);feedbackTimer=setTimeout(()=>$('#feedback').textContent='',2300)
+ }catch{window.prompt('Copy this link',target.href)}
+}
+readLink()
 try{setup()}catch(e){renderer=null;$('#notice').textContent='The journey requires WebGL 2.';console.error(e)}
 requestAnimationFrame(frame)
