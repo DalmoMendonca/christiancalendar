@@ -134,7 +134,7 @@ return (m,sample,night,cam,lift,past)=>{
  group.visible=lift<.56;dust.visible=lift<.18
  sky.position.copy(cam.position);sky.scale.setScalar(Math.max(1,cam.far*.82/3500))
  const dir=sky.material.uniforms.guide.value
- dir.set(.22,.22,-1).applyQuaternion(cam.quaternion).normalize()
+ dir.set(Math.min(.22,.115*cam.aspect),.235,-1).applyQuaternion(cam.quaternion).normalize()
  if(dir.y<.115){dir.y=.115;dir.normalize()}
  
 sky.material.uniforms.night.value=night

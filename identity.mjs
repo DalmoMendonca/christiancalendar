@@ -37,6 +37,29 @@ let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><defs
 <radialGradient id="s"><stop stop-color="#fff7cf"/><stop offset=".11" stop-color="#fdc15f" stop-opacity=".52"/><stop offset="1" stop-color="#FF9939" stop-opacity="0"/></radialGradient></defs>
 <rect width="1200" height="630" fill="url(#d)"/>${stars}<circle cx="600" cy="105" r="107" fill="url(#s)"/><g transform="translate(555.2 64.4) scale(1.4)">${symbol}</g>${hills}
 ${magus(405,537,.92,3)}${magus(584,516,1.03,-5)}${magus(779,503,.97,6)}</svg>`
-let title=await sharp({text:{text:'The Journey of the Magi',font:'IM FELL English 96',fontfile:process.cwd()+'/'+dir+'normal.woff2',rgba:true}}).png().toBuffer()
+// Reconstitute the bundled WOFF as SFNT for Pango, which may lack WOFF2 support.
+import {inflateSync} from 'node:zlib'
+const woff=fs.readFileSync('node_modules/@fontsource/im-fell-english/files/im-fell-english-latin-400-normal.woff')
+let sfnt=Buffer.alloc(woff.readUInt32BE(16)),count=woff.readUInt16BE(12),off=12+count*16,k=Math.floor(Math.log2(count)),family='IM FELL English'
+woff.copy(sfnt,0,4,8)
+;[count,16<<k,k,count*16-(16<<k)].forEach((v,i)=>sfnt.writeUInt16BE(v,4+i*2))
+for(let i=0;i<count;i++){
+ let src=44+i*20,dst=12+i*16,pos=woff.readUInt32BE(src+4),size=woff.readUInt32BE(src+8),len=woff.readUInt32BE(src+12)
+ let bytes=woff.subarray(pos,pos+size)
+ if(size<len)bytes=inflateSync(bytes)
+ woff.copy(sfnt,dst,src,src+4);woff.copy(sfnt,dst+4,src+16,src+20)
+ sfnt.writeUInt32BE(off,dst+8);sfnt.writeUInt32BE(len,dst+12);bytes.copy(sfnt,off)
+ if(woff.toString('ascii',src,src+4)==='name'){
+ for(let j=0;j<bytes.readUInt16BE(2);j++){
+ let p=6+12*j
+ if(bytes.readUInt16BE(p)!==3||bytes.readUInt16BE(p+6)!==1)continue
+ let a=bytes.readUInt16BE(4)+bytes.readUInt16BE(p+10)
+ family=Buffer.from(bytes.subarray(a,a+bytes.readUInt16BE(p+8))).swap16().toString('utf16le');break
+ }}
+ off+=Math.ceil(len/4)*4
+}
+fs.writeFileSync('fell.ttf',sfnt)
+let title=await sharp({text:{text:'The Journey of the Magi',font:family+', serif 96',fontfile:process.cwd()+'/fell.ttf',rgba:true}}).png().toBuffer()
+fs.unlinkSync("fell.ttf")
 let ink=await sharp(title).resize(820,111,{fit:'inside'}).tint('#fff1c4').ensureAlpha().linear([0,0,0,1],[255,240,203,0]).png().toBuffer({resolveWithObject:true})
 await sharp(Buffer.from(svg)).composite([{input:ink.data,left:Math.floor((1200-ink.info.width)/2),top:192}]).jpeg({quality:92,mozjpeg:true}).toFile(dir+'journey.jpg')
