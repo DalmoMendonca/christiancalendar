@@ -36,6 +36,7 @@ fs.writeFileSync('public/tracker/'+name+'.dem',packed.subarray(0,cursor))
 }
 await dem('levant',10,34.94,33.7,36.56,31.48,1024,1640)
 await dem('judah',12,35.12,31.83,35.32,31.61,512,640)
+await dem('east',7,29,36,42,29,1500,940)
 for(let style of ['normal','italic'])fs.copyFileSync('node_modules/@fontsource/im-fell-english/files/im-fell-english-latin-400-'+style+'.woff2','public/tracker/'+style+'.woff2')
 fs.copyFileSync('node_modules/@fontsource/im-fell-english/LICENSE','public/tracker/font-license.txt')
 const water={}
