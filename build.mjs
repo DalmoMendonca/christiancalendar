@@ -69,7 +69,3 @@ if(crossings!==1)throw Error('Expected a single mapped river crossing')
 import sharp from 'sharp'
 await sharp('tracker/Adoration.png').webp({quality:91}).toFile('public/tracker/adoration.webp')
 
-fs.writeFileSync('public/viewport-test.html','<style>body{margin:0}iframe{border:0;transform:scale(.69);transform-origin:0 0}</style><iframe width="390" height="844" src="/tracker/"></iframe>')
-let testSource=fs.readFileSync('tracker/main.js','utf8').replace('let date=new Date(),','let date=new Date(2027,0,1,21,0,0),')
-await build({stdin:{contents:testSource,resolveDir:process.cwd()+'/tracker'},bundle:true,minify:true,format:'esm',outfile:'public/night.js'})
-fs.writeFileSync('public/night.html',fs.readFileSync('tracker/index.html','utf8').replace('/tracker/app.js','/night.js'))
