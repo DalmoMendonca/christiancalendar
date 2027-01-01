@@ -59,56 +59,59 @@ export function treasure(parent,i){
  return g
 }
 export function nativity(parent){
- let g=group(parent),lamp=new T.PointLight(0xffa143,3.5,6,1.8);lamp.position.set(0,.89,.65);g.add(lamp)
- let seed=349;function rnd(){seed=seed*16807%2147483647;return seed/2147483647}
- batch(g,(o,b,r,v,c,add)=>{
- for(let s of [-1,1]){
- for(let z of [-1.62,.56]){b(wood,s*1.82,1.1,z,.15,2.4,.17,s*.024)
- b(0x905336,s*.96,2.67,z,2.33,.165,.18,-s*.473)
- b(wood,s*1.46,1.985,z,.99,.115,.12,s*.76)}
- for(let j=0;j<34;j++){let z=-2.05+j*.093
- b(j%3?0x734222:0xa46530,s*.98,2.766,z,2.36+rnd()*.16,.12,.106,-s*.473)}
- for(let j=0;j<6;j++)b(wood,s*1.83,.18+j*.237,-1,.081,.18,1.46)
- for(let j=0;j<9;j++)b(j%2?0x805033:wood,s*.93,.146+j*.249,-1.72,1.88,.22,.16)
- b(wood,s*.31,.25,.253,.078,.587,.08,.64)
- b(wood,s*.31,.25,.253,.078,.587,.08,-.64)
+ const g=group(parent),loader=new T.TextureLoader(),painting=loader.load('/tracker/adoration.webp')
+ painting.colorSpace=T.SRGBColorSpace;painting.anisotropy=4
+ let panel=new T.Mesh(new T.PlaneGeometry(4,5),new T.MeshBasicMaterial({map:painting,toneMapped:false,fog:false}));panel.position.y=2.5;g.add(panel)
+ let ebony=0x291813,blue=0x102038,gilt=0xbc863c,leaf=0xeaaf51
+ let candles=[],lights=[]
+ function ornament(o,b,r,v,c,add,x,y,size){
+ for(let j=0;j<8;j++){
+ let a=tau*j/8
+ b(gilt,x+size*.45*Math.sin(a),y+size*.45*Math.cos(a),.055,size*.054,size*(j%2?.49:.918),.015,-a,1)}
+ o(leaf,x,y,.056,size*.19,size*.19,.024,0,1)}
+ for(let side of [-1,1]){
+ let wing=group(g,side*2,0,0);wing.rotation.y=-side*.36
+ batch(wing,(o,b,r,v,c,add)=>{
+ let x=1.44*side
+ b(ebony,x,2.5,-.11,2.87,5.18,.18)
+ b(blue,x,2.5,-.018,2.66,4.89,.052)
+ for(let k of [.06,.156,2.756,2.85])b(gilt,k*side,2.5,.033,k===.06?.06:.018,5,.04,0,1)
+ for(let y of [.05,.15,4.85,4.95])b(gilt,x,y,.035,2.81,.021,.029,0,1)
+ for(let j=0;j<3;j++){
+ let X=side*(.595+j*.853),Y=4.25+(j===1?.37:0)
+ for(let l of [-1,1]){
+ c(gilt,[[X+l*.387,.22,.038],[X+l*.387,2.3,.038],[X+l*.387,Y-.71,.038]],.012,1)
+ c(gilt,[[X+l*.387,Y-.71,.038],[X+l*.344,Y-.42,.038],[X+l*.18,Y-.202,.038],[X,Y,.038]],.014,1)}
+ for(let k=0;k<5;k++)ornament(o,b,r,v,c,add,X,.63+k*.67,j===1&&k===4?.275:.089)
+ for(let k=0;k<13;k++){
+ let y=.335+k*.237
+ for(let s of [-1,1])o(gilt,X+s*.278,y,.024,.022,.065,.017,s*(k%2?.52:-.52),1)}
  }
- b(0x60371d,0,2.28,.58,3.94,.16,.19)
- b(0x81462a,0,.415,.29,.95,.198,.48)
- for(let j=0;j<160;j++){let a=rnd()*tau
- b(j%2?0xc18a46:0xeabb68,Math.cos(a)*.43*rnd(),.519+rnd()*.049,.29+Math.sin(a)*.22,.26,.009,.01,rnd()-.5)
- b(0xa57143,(rnd()-.5)*3.5,.014,(rnd()-.5)*2.7,.19,.008,.029,rnd()-.5)}
- o(cream,.055,.63,.292,.284,.121,.126,-.126)
- for(let j=0;j<5;j++)o(0xfff0c7,-.06+j*.064,.637-j*.007,.31,.083,.124-j*.008,.121,-.41)
- o(cream,-.193,.684,.285,.14,.132,.132);o(0xe5a779,-.195,.7,.341,.101,.096,.093)
- for(let s of [-1,1])o(0x60361c,-.195+s*.034,.723,.424,.014,.004,.004)
- add(0xffdf89,new T.TorusGeometry(.168,.006,5,48),-.192,.72,.209,0,0,0,2)
- for(let s of [-1,1]){
- let mary=s<0,x=s*.666,y=mary?1.18:1.51,col=mary?0x224374:0x793424,veil=mary?0xc9c4af:0x8a5932
- o(col,x,.36,-.201,.356,.37,.399)
- o(col,x,.6*y,-.255,.266,y*.431,.244,-s*.18)
- for(let j=0;j<15;j++){let a=j*tau/15
- c(col,[[x+Math.sin(a)*.29,.065,-.2+Math.cos(a)*.31],[x+Math.sin(a)*.204,y*.62,-.24+Math.cos(a)*.18],[x-s*.086+Math.sin(a)*.124,y*.87,-.235+Math.cos(a)*.13]],.065)}
- let hx=x-s*.138
- o(veil,hx,y,-.251,.204,.245,.21,s*.4)
- o(skin,hx-s*.054,y-.036,-.133,.145,.179,.134,s*.41)
- o(skin,hx-s*.111,y-.059,-.018,.026,.039,.028)
- for(let d of [-1,1]){
- o(0x3d2017,hx-s*.098+.048*d,y-.027+s*.018*d,-.011,.021,.006,.012,s*.37)
- c(veil,[[hx,y+.177,-.149],[hx+.151*d,y+.095,-.125],[x+d*.182,.74*y,-.159],[x+d*.266,.3,-.408]],.074)
- c(col,[[x+d*.16,.788*y,-.17],[x+d*.211,.58*y,.047],[x-s*.254+d*.061,.746,.172]],.089)
- o(skin,x-s*.261+d*.055,.733,.202,.062,.055,.081)}
- if(!mary){o(0x38201b,hx-.065,y-.168,-.09,.133,.142,.109,-.27);c(wood,[[1.093,0,.05],[1.003,1.75,.02],[1.108,1.933,.02],[1.208,1.86,.02]],.032)}
- add(0xffdb87,new T.TorusGeometry(.275,.006,5,56),hx,y,-.398,0,0,0,2)
- }
- for(let i=0;i<3;i++){let x=i===0?-1.32:1.27+(i-1)*.77,z=i===2?-.28:.565
- for(let s of [-1,1])for(let d of [-1,1])b(0x693924,x+s*.146,.164,z+d*.09,.055,.32,.059)
- o(cream,x,.353,z,.286,.187,.155)
- for(let j=0;j<26;j++)o(cream,x+(rnd()-.5)*.398,.307+rnd()*.147,z+(rnd()-.5)*.206,.114,.102,.092)
- let hx=x-Math.sign(x)*.244
- o(0x674638,hx,.43,z+.101,.1,.129,.098,.34)
- for(let s of [-1,1]){o(0x674638,hx+s*.092,.495,z+.11,.079,.03,.032,s*.45);o(0x171015,hx+s*.048,.456,z+.18,.011,.011,.011)}}
+ for(let j=0;j<25;j++)o(leaf,side*.09,.098+j*.2,.084,.027,.027,.017,0,1)
  })
- let offerings=[0,1,2].map((i)=>{let obj=treasure(g,i);obj.position.set((i-1)*.348,.154,.96);obj.scale.setScalar(.33);obj.userData.index=i;return obj})
- return {g,offerings,update(t){lamp.intensity=2.4+.097*Math.sin(8*t)+.082*Math.sin(5*t)}}
+ }
+ batch(g,(o,b,r,v,c,add)=>{
+ b(ebony,0,-.128,.35,10.6,.224,2.3)
+ for(let y of [-.028,5.03])b(gilt,0,y,.02,4.13,.066,.06,0,1)
+ for(let s of [-1,1]){b(gilt,s*2.01,2.5,.027,.045,5.09,.05,0,1)
+ for(let j=0;j<44;j++)o(leaf,s*2.013,.04+j*.114,.056,.014,.022,.018,0,1)}
+ })
+ for(let side of [-1,1])for(let j=0;j<4;j++){
+ let candle=group(g,side*(1.96+j*.345),0,.65+(j%2)*.36),h=[.51,1.16,.85,1.67][j]
+ batch(candle,(o,b,r,v,c,add)=>{
+ v(bronze,[[0,0],[.155,0],[.155,.048],[.08,.074],[.033,h*.43],[.131,h*.48],[.142,h*.53],[0,h*.53]])
+ v(cream,[[0,h*.53],[.062,h*.53],[.062,h-.018],[.048,h],[0,h-.02]],0)
+ r(gold,h*.53,.13,.013);r(gold,h*.3,.052,.012)
+ })
+ let wick=group(candle,0,h,0)
+ batch(wick,o=>o(0xffedac,0,.067,0,.028,.086,.027,.07,2))
+ candles.push(wick)
+ if(j===1||j===3){let light=new T.PointLight(0xff9a35,2,3.5);light.position.set(0,h+.14,.15);candle.add(light);lights.push(light)}
+ }
+ let offerings=[0,1,2].map(i=>{let obj=treasure(g,i);obj.position.set((i-1)*.61,.225,.58);obj.scale.setScalar(.53);return obj})
+ return {g,offerings,update(t,arrived){
+ offerings.forEach(o=>o.visible=arrived)
+ candles.forEach((o,i)=>{o.rotation.z=Math.sin(i+t*4)*.09;o.scale.y=1+.12*Math.sin(i+9*t)})
+ lights.forEach((o,i)=>o.intensity=2.6+.19*Math.sin(i*7+t*5)+.14*Math.cos(i+t*12))
+ }}
 }

@@ -1,32 +1,36 @@
 import * as T from 'three'
-import {days,total,season} from './route.js'
+import {days,total,season,stages} from './route.js'
 import {grid,world} from './land.js'
 import {caravan} from './rig.js'
 import {treasure,nativity} from './props.js'
-import {atlas} from './atlas.js'
-const $=q=>document.querySelector(q),main=$('main'),nav=$('nav'),map=$('#atlas'),gift=$('#gift'),star=$('#star')
+import {terrain} from './atlas.js'
+const $=q=>document.querySelector(q),main=$('main'),nav=$('nav'),gift=$('#gift'),today=$('#today')
 const low=matchMedia('(pointer:coarse)').matches||innerWidth<760,still=matchMedia('(prefers-reduced-motion:reduce)').matches
 const titles='First Second Third Fourth Fifth Sixth Seventh Eighth Ninth Tenth Eleventh Twelfth'.split(' ')
 const clamp=T.MathUtils.clamp,lerp=T.MathUtils.lerp
-let preview=null,start=0,lastDay=-2,key='',day,m=0,angle=0,tilt=0,zoom=1,selected=-1,opened=0,turn=0,region,judah,water,paint,overview=false,lastTouch=-1e8,night=0
+let live=0,broad,flight=0,desired=0,orbit=0,pitch=0,preview=null,start=0,lastDay=-2,key='',day,m=0,angle=0,tilt=0,zoom=1,selected=-1,opened=0,turn=0,region,judah,water,paint,overview=false,lastTouch=-1e8,night=0
 let renderer,camera,scene,move,land,birth,caravanRoot,display,stillCam,relics,roots=[],pointer=new Map(),startPt,dragged=false
 let t=0,w,h,last=0,quality=Math.min(devicePixelRatio,low?1.45:1.7),previous=0,frames=0,slow=0
 function choose(i){selected=i;main.classList.toggle('offering',i>=0);opened=t;turn=0;gift.textContent=['Gold','Frankincense','Myrrh'][i]||''}
 function reset(){angle=tilt=0;zoom=1;choose(-1);lastTouch=t}
-function overviewMode(v){overview=v;main.classList.toggle('map',v);reset()}
-function jump(i){preview=i===lastDay||preview===i?null:i;start=Date.now();reset();clock()}
+function overviewMode(v){overview=v;desired=v?1:0;orbit=pitch=0;reset();if(v)zoom=1.75}
+today.onclick=()=>jump(lastDay)
+function jump(i){preview=i===lastDay||preview===i?null:i;start=Date.now();overviewMode(false);clock()}
 for(let i=0;i<13;i++){let el=document.createElement('button');el.textContent=i===12?'✧':i+1;el.ariaLabel=i===12?'Epiphany':'Day '+(i+1);el.onclick=()=>jump(i);nav.append(el)}
 function clock(){
  let date=new Date(),{n,dates}=season(date);lastDay=n
  if(preview===n)preview=null
  day=preview??n
- let i=clamp(day,0,11),f=day<0?0:day===12?1:preview===null?(date-dates[i])/(dates[i+1]-dates[i]):.5+(date-start)/(dates[i+1]-dates[i])
- m=lerp(days[i],days[i+1],clamp(f,0,1))
- let hours=date.getHours()+date.getMinutes()/60
+ let i=clamp(n,0,11)
+ live=lerp(days[i],days[i+1],clamp((date-dates[i])/(dates[i+1]-dates[i]),0,1))
+ m=preview===null?live:day===12?total:(days[day]+days[day+1])/2
+ today.hidden=preview===null&&!overview&&zoom>.74&&zoom<1.5&&Math.abs(angle)<.65&&selected<0
+  let hours=date.getHours()+date.getMinutes()/60
  night=day===12?1:1-T.MathUtils.smoothstep(Math.min(hours-5.8,18.1-hours),0,1.2)
  let next=day+' '+n
  if(next!==key){
  key=next;choose(-1)
+ $('#stage').textContent=preview!==null&&day<12?stages[day][0]+'  –  '+stages[day+1][0]:''
  $('h1').textContent=day<0?'The Journey of the Magi':day===12?'Epiphany':'The '+titles[day]+' Day of Christmas'
  Array.from(nav.children).forEach((b,j)=>{b.className=j===n?'current':'';b.setAttribute('aria-pressed',j===day)})
  }}
@@ -37,7 +41,7 @@ function setup(){
  scene=new T.Scene();camera=new T.PerspectiveCamera(42,1,.04,5200)
  caravanRoot=new T.Group();scene.add(caravanRoot)
  move=caravan(caravanRoot,roots);land=world(scene,renderer,low)
- birth=nativity(scene)
+ grid('east',1500,940,29,36,42,29).then(s=>broad=s)
  display=new T.Scene();stillCam=new T.OrthographicCamera(-1,1,1,-1,.01,5000);stillCam.position.z=2100
  let keyLight=new T.DirectionalLight(0xffe8ba,4.1);keyLight.position.set(3,4,3)
  let edge=new T.DirectionalLight(0xffba54,4);edge.position.set(-2,1,-1)
@@ -48,7 +52,7 @@ function setup(){
  fetch('/tracker/water.json').then(r=>r.json()).then(v=>water=v)
 }
 function hit(e){
- if(!camera||!w||overview)return -1
+ if(!camera||!w||overview||preview!==null||lastDay<0||flight>.03||day===12&&!birth)return -1
  let x=e.clientX,y=e.clientY,ray=new T.Raycaster()
  ray.setFromCamera(new T.Vector2(x/w*2-1,1-y/h*2),camera)
  let list=day===12?birth.offerings:roots
@@ -61,9 +65,12 @@ function hit(e){
 }
 function scale(f){
  lastTouch=t
- if(overview){if(f<.98){overviewMode(false);zoom=1.35}return}
+ if(overview){
+ desired=clamp(desired+Math.log(f)*.83,0,1)
+ if(desired<.015){overviewMode(false);zoom=1.5}
+ return}
  if(selected>=0&&f>1){choose(-1);return}
- zoom=clamp(zoom*f,.38,2.1);if(zoom>1.9)overviewMode(true)
+ zoom=clamp(zoom*f,.38,2.1);if(zoom>1.9){overviewMode(true);desired=.34}
 }
 let gap=()=>{let [a,b]=pointer.values();return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
 main.onpointerdown=e=>{if(e.target.closest('button'))return
@@ -73,7 +80,8 @@ main.onpointermove=e=>{
  let g=pointer.size===2?gap():0;pointer.set(e.pointerId,e)
  if(Math.hypot(e.clientX-startPt.clientX,e.clientY-startPt.clientY)>5)dragged=true
  if(g){scale(g/Math.max(gap(),1));return}
- if(!dragged||overview)return
+ if(!dragged)return
+ if(overview){orbit-=(e.clientX-old.clientX)*.005;pitch=clamp(pitch+(e.clientY-old.clientY)*.003,-.43,.2);return}
  let dx=e.clientX-old.clientX
  if(selected>=0)turn+=dx*.016
  else {angle-=dx*.006;tilt=clamp(tilt+(e.clientY-old.clientY)*.003,-.06,.27)}
@@ -84,7 +92,7 @@ main.onpointerup=e=>{if(!pointer.delete(e.pointerId)||dragged)return
  if(selected>=0){choose(-1);return}
  let index=hit(e);choose(index);if(index>=0){zoom=1;tilt=0}}
 main.onwheel=e=>{e.preventDefault();scale(Math.exp(clamp(e.deltaY*.002,-.38,.38)))}
-onkeydown=e=>{if(e.key==='Escape')overviewMode(false);if(e.key==='Home')jump(lastDay);if(['1','2','3'].includes(e.key))choose(+e.key-1);if(e.key.toLowerCase()==='m')overviewMode(!overview)}
+onkeydown=e=>{if(e.key==='Escape')overviewMode(false);if(e.key==='Home')jump(lastDay);if(preview===null&&!overview&&lastDay>=0&&['1','2','3'].includes(e.key))choose(+e.key-1);if(e.key.toLowerCase()==='m')overviewMode(!overview)}
 function drawGift(){
  if(selected<0)return
  let obj=relics[selected],q=still?1:T.MathUtils.smoothstep(t-opened,0,.62)
@@ -101,35 +109,54 @@ function frame(now){
  requestAnimationFrame(frame)
  if(document.hidden||now-last<(low?31:15))return
  let dt=Math.min(.12,(now-last)*.001);t+=dt;last=now;clock()
- if(overview&&region&&water){
- paint??=atlas(map,region,water)
- if(now-previous>60){paint(m,t);previous=now}
- return}
- if(!renderer)return
+ if(overview&&region&&water&&broad&&!paint)paint=terrain(scene,region,broad,judah,water,low)
+ flight=lerp(flight,paint?desired:0,still?1:1-Math.exp(-dt*5))
+ if(flight<.001)flight=0
+  if(!renderer)return
  if(w!==main.clientWidth||h!==main.clientHeight){w=main.clientWidth;h=main.clientHeight
  renderer.setPixelRatio(quality);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?50:42;camera.updateProjectionMatrix()}
  let end=day===12,small=w<h,active=selected>=0,auto=still?0:T.MathUtils.smoothstep(t-lastTouch,3,9)
- if(end&&!birth.g.visible||!end&&birth.g.visible){angle=tilt=0;zoom=1}
- birth.g.visible=end;caravanRoot.visible=!end
- land(m,m>=days[11]&&judah?judah:region,night)
- if(end)birth.update(t);else move(m,t,day<0?0:1)
- let drift=auto*Math.sin(t*.105),a=angle+(end?.13:.34)*drift
- if(end)a=clamp(a,-.94,.94)
- let radius=end?Math.max(8.7,5.4*h/w):Math.max(13.4,14.4*h/w)
- radius*=zoom*(1+.045*auto*Math.cos(.14*t))
- let mid=end?1.94:1.43,eye=end?1.65:2.32
+
+ if(end&&!birth)birth=nativity(scene)
+ if(birth){birth.g.visible=end&&flight<.28;if(end)birth.update(t,lastDay===12)}
+ caravanRoot.visible=!end&&preview===null&&lastDay>=0&&flight<.42
+ if(caravanRoot.visible)move(live,t,1)
+ const exploring=preview!==null&&!end
+ let drift=auto*Math.sin(t*.105),a=angle+(end?.057:.29)*drift
+ if(exploring)a+=day<lastDay?1.37:-1.37
+ if(end)a=clamp(a,-.38,.38)
+ let radius=end?Math.max(6.98,4.55*h/w):exploring?8:Math.max(13.4,14.4*h/w)
+ radius*=zoom*(1+.034*auto*Math.cos(.14*t))
+ let mid=end?2.64:exploring?1.02:1.43,eye=end?2.57:exploring?2.1:2.32
  if(active){
- let x=end?(selected-1)*.348:(1-selected)*4.25
+ let x=end?(selected-1)*.61:(1-selected)*4.25
  a=end?0:.28;radius=(end?3.95:4.54)*Math.max(1,h/w*.84)*zoom
  mid=end?.76:small?1.49:2.26;eye=end?1.36:2.42
  focus.set(x+(small?0:radius*.222),mid+.11,0)
  }else focus.set(0,mid-.44,0)
- camGoal.set(focus.x+Math.sin(a)*radius,eye+tilt*radius+Math.max(0,radius-15)*.068,Math.cos(a)*radius)
+ if(end&&!active){focus.y=2.21;radius=Math.max(radius,4.05)}
+ let gain=T.MathUtils.smoothstep(flight,.43,.96)
+ let heading=paint?paint.orient(m,flight,1+gain*5):0
+ let maxDistance=Math.max(390000,165000*h/w)
+ let reach=radius*Math.pow(maxDistance/radius,flight)
+ let tip=T.MathUtils.smoothstep(flight,0,.69)
+ let bearing=a+Math.atan2(Math.sin(heading-a),Math.cos(heading-a))*tip+orbit*tip
+ let elevation=lerp(Math.atan2(eye-focus.y+tilt*radius+Math.max(0,radius-15)*.068,radius),1.19+pitch,tip)
+ if(flight>0&&paint){
+ let recenter=T.MathUtils.smoothstep(flight,.79,1)
+ focus.lerp(paint.anchor,recenter)
+ let offset=reach*(small?.091:.105)*recenter
+ focus.x+=Math.sin(bearing)*offset;focus.z+=Math.cos(bearing)*offset
+ }
+ camGoal.set(focus.x+Math.sin(bearing)*reach*Math.cos(elevation),focus.y+Math.sin(elevation)*reach,focus.z+Math.cos(bearing)*reach*Math.cos(elevation))
  camGoal.y=Math.max(1.14,camGoal.y)
- let blend=still||!frames?1:1-Math.exp(-dt*5)
+ let blend=still||!frames||flight>.001?1:1-Math.exp(-dt*5)
  camera.position.lerp(camGoal,blend);aim.lerp(focus,blend);camera.lookAt(aim)
- star.style.left=(end?50:68+Math.sin(a)*13)+'%';star.style.top=(end?8:16+Math.sin(a*.5)*3)+'%'
- star.style.opacity=String(.52+night*.48)
+ camera.near=Math.max(.039,reach*.00045);camera.far=Math.max(5200,reach*5)
+ camera.updateProjectionMatrix();camera.updateMatrixWorld()
+ land(m,m>=days[11]&&judah?judah:region,night*(1-gain),camera,flight,day<lastDay)
+ if(paint)paint.project(camera,live,flight,w,h)
+ renderer.shadowMap.enabled=flight<.35
  renderer.render(scene,camera);drawGift()
  if(++frames%55===0){if(slow/55>.047&&quality>.86){quality=Math.max(.85,quality*.83);w=0}slow=0}slow+=dt
 }

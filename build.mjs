@@ -68,3 +68,5 @@ if(crossings!==1)throw Error('Expected a single mapped river crossing')
 
 import sharp from 'sharp'
 await sharp('tracker/Adoration.png').webp({quality:91}).toFile('public/tracker/adoration.webp')
+
+fs.writeFileSync('public/viewport-test.html','<style>body{margin:0}iframe{border:0;transform:scale(.69);transform-origin:0 0}</style><iframe width="390" height="844" src="/tracker/"></iframe>')

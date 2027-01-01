@@ -9,15 +9,20 @@ footer{position:absolute;inset:auto 0 max(env(safe-area-inset-bottom),3vh);text-
 h1{font:normal clamp(28px,4.25vw,52px)/1.1 Fell,serif;margin:0 0 1.5vh;letter-spacing:-.025em}nav{max-width:680px;width:96%;margin:auto;display:flex;align-items:center;pointer-events:auto}
 button{background:none;border:0;font:normal clamp(16px,2vw,21px) Fell,serif;cursor:pointer;flex:1;padding:0;min-width:0;height:44px;color:#ffebbfad;position:relative;text-shadow:inherit;touch-action:manipulation}
 button:hover,button[aria-pressed=true]{color:#fff6dc}button[aria-pressed=true]:after{content:'';position:absolute;bottom:1px;left:50%;width:5px;height:5px;transform:translateX(-50%) rotate(45deg);background:#ffe09c;box-shadow:0 0 10px #ffd178}button:last-child{font-size:24px}button.current{color:#ffcf7d}
-#sky{overflow:hidden}#star{position:absolute;left:66%;top:18%;width:2px;height:2px;transition:opacity 1.2s;filter:drop-shadow(0 0 8px #ffdf91)}
-#star:before,#star:after{position:absolute;content:'';transform:translate(-50%,-50%);width:clamp(46px,7vw,96px);aspect-ratio:1;background:radial-gradient(circle,#fff 1%,#ffdf89ab 6%,#ffda6233 20%,transparent 68%)}
-#star:after{background:#fffde5;clip-path:polygon(50% 0,52% 46%,75% 31%,55% 48%,99% 50%,55% 52%,71% 68%,52% 54%,50% 100%,48% 54%,29% 68%,45% 52%,1% 50%,45% 48%,25% 31%,48% 46%);animation:gleam 5s ease-in-out infinite alternate}
-@keyframes gleam{to{transform:translate(-50%,-50%) scale(.81);opacity:.79}}
 #gift{position:absolute;inset:9% 0 auto;text-align:center;text-shadow:0 2px 12px #120914;font:italic clamp(31px,5vw,56px) Fell,serif}
-#atlas{opacity:0;pointer-events:none;transition:opacity .55s}.map #atlas{opacity:1;pointer-events:auto}.map #sky,.map #gift,.off #sky{display:none}
 #notice{position:absolute;inset:45% 0 auto;text-align:center;font-style:italic}
 @media(max-height:490px){footer{bottom:0}h1{font-size:23px;margin:0}#gift{top:3%}}
 @media(prefers-reduced-motion:reduce){#star:after{animation:none}}
 .offering h1{visibility:hidden}#gift{top:auto;bottom:calc(max(env(safe-area-inset-bottom),3vh) + 44px + 1.5vh);font-size:clamp(30px,4.25vw,52px)}.map #shade{background:linear-gradient(transparent 70%,#120e18aa 92%)}@media(max-height:490px){#gift{bottom:44px;font-size:25px}}
+
+#today{position:absolute;z-index:4;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:italic 18px Fell,serif;white-space:nowrap;color:#ffefce;text-shadow:0 1px 4px #151019,0 0 20px #160a04;padding:0 20px}
+#labels{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.place,#marker{position:absolute;top:0;left:0;color:#fff8d8;font:italic clamp(14px,1.5vw,21px) Fell,serif;text-shadow:0 1px 3px #180d05,0 0 5px #2d190a,0 0 10px #302016;white-space:nowrap}
+#marker{width:13px;height:13px;margin:-6px;border-radius:50%;background:#ffe598;border:2px solid #fff;box-shadow:0 0 0 4px #7e350f99,0 0 18px 4px #ffc866}
+#marker:after{content:"";position:absolute;inset:-9px;border-radius:50%;border:1px solid #fff5c5;animation:ripple 2s ease-out infinite}
+@keyframes ripple{to{transform:scale(1.6);opacity:0}}
+#stage{font:italic clamp(15px,1.6vw,21px) Fell,serif;display:block;margin-bottom:4px;color:#ffdc99}
+#stage:empty,.offering #stage{display:none}
+@media(max-width:480px){h1{font-size:clamp(22px,6.6vw,30px)}}
 </style>
-<main><div id="sky"><div id="star"></div></div><canvas id="atlas" aria-label="Route from Damascus to Bethlehem"></canvas><div id="shade"></div><div id="gift" aria-live="polite"></div><footer><h1></h1><nav aria-label="Twelve days of Christmas"></nav></footer><div id="notice"></div></main><script type="module" src="/tracker/app.js"></script></html>
+<main><div id="labels" hidden><i id="marker"></i></div><button id="today" hidden>↶  Return to today</button><div id="shade"></div><div id="gift" aria-live="polite"></div><footer><span id="stage"></span><h1></h1><nav aria-label="Twelve days of Christmas"></nav></footer><div id="notice"></div></main><script type="module" src="/tracker/app.js"></script></html>

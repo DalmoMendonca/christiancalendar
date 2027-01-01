@@ -18,8 +18,8 @@ return mix(mix(a[i],a[i+1],x%1),mix(a[i+w],a[i+w+1],x%1),z%1)}}
 export function world(scene,renderer,low){
 scene.fog=new T.FogExp2(0xf2c29a,.00108)
 let sun=new T.DirectionalLight(0xffdb9d,3.9);sun.position.set(13,6,-9);sun.castShadow=true;sun.shadow.mapSize.setScalar(low?1024:2048);Object.assign(sun.shadow.camera,{left:-12,right:12,top:10,bottom:-10,near:.1,far:55});sun.shadow.normalBias=.014;sun.shadow.bias=-.00018;const fill=new T.HemisphereLight(0xffeae4,0xd98e63,1.32);scene.add(sun,fill)
-let sky=new T.Mesh(new T.SphereGeometry(3500,48,24),new T.ShaderMaterial({uniforms:{night:{value:0}},side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
-uniform float night;varying vec3 dir;
+let sky=new T.Mesh(new T.SphereGeometry(3500,48,24),new T.ShaderMaterial({uniforms:{night:{value:0},guide:{value:new T.Vector3()}},side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
+uniform float night; uniform vec3 guide;varying vec3 dir;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 a=floor(p),b=fract(p);b=b*b*(3.-2.*b);return mix(mix(h(a),h(a+vec2(1,0)),b.x),mix(h(a+vec2(0,1)),h(a+1.),b.x),b.y);}
 void main(){vec3 d=normalize(dir);float y=max(0.,d.y);
@@ -35,6 +35,13 @@ nocturne+=band*vec3(.049,.032,.044)*f;
 nocturne+=smoothstep(.01,.12,y)*step(.979,h(floor(q)))*exp(-36.*dot(fract(q)-.5,fract(q)-.5))*1.9;
 c=mix(c,nocturne,night);
 c*=vec3(1.,.91,.91);
+if(night>.01){
+ vec3 right=normalize(cross(guide,vec3(0.,1.,0.)));
+ vec2 ray=abs(vec2(dot(d,right),dot(d,cross(right,guide))));
+ float r=length(d-guide);
+ float glint=exp(-ray.x*1350.-ray.y*42.)+exp(-ray.y*1300.-ray.x*79.)+.35*exp(-abs(ray.x-ray.y)*1500.-r*120.);
+ c+=night*vec3(1.,.774,.386)*(.0035/(r+.0002)+smoothstep(.08,.99,dot(d,guide))*glint*3.5+exp(-r*r*75000.)*3.);
+}
 gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
@@ -45,17 +52,28 @@ let ctx=tex.getContext('2d'),img=ctx.createImageData(512,512)
 for(let i=0;i<512*512;i++){let x=i%512,y=i>>9,t=175+rand()*72+noise(x/5,y/4)*66+noise(x/23,y/18)*44
 img.data.set([t,t,t,255],i*4)}ctx.putImageData(img,0,0)
 let map=new T.CanvasTexture(tex);map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4
+let walk={value:0},miles={value:0}
 let groundMat=new T.MeshStandardMaterial({vertexColors:true,map,bumpMap:map,bumpScale:.055,roughness:1})
 groundMat.onBeforeCompile=s=>{
+s.uniforms.walk=walk;s.uniforms.miles=miles;
 s.vertexShader='varying vec3 patchPos;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npatchPos=position;')
-s.fragmentShader='varying vec3 patchPos;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+s.fragmentShader='uniform float walk,miles; varying vec3 patchPos;\n'+s.fragmentShader.replace('#include <map_fragment>',`
 #include <map_fragment>
 vec2 q=vMapUv;
 float grit=texture2D(map,q*4.2).g;
 float track=1.-smoothstep(.0,.075,abs(abs(patchPos.z)-.2));
 float ochre=texture2D(map,q*.139).r;
 diffuseColor.rgb*=vec3(.81+.36*grit,.67+.53*grit,.66+.58*grit)*(.82+.29*ochre);
-diffuseColor.rgb*=1.-.16*track*grit;
+float bend=sin(patchPos.x*.035)*smoothstep(9.,70.,abs(patchPos.x))*3.;
+float lateral=patchPos.z-bend;
+float path=1.-smoothstep(.86,1.38,abs(lateral)+.28*(grit-.7));
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.59,.322,.131)*(.68+.36*grit),path*.71);
+float xx=patchPos.x+miles;
+float lane=mod(xx+step(0.,lateral)*.55,1.1)-.55;
+vec2 hoof=vec2(lane*8.3,(abs(lateral)-.203-.044*sin(xx*2.))*12.);
+float printMark=1.-smoothstep(.72,1.28,length(hoof));
+diffuseColor.rgb*=1.-walk*.54*printMark*(1.-smoothstep(0.,2.,patchPos.x-walk*900.));
+diffuseColor.rgb*=1.-.135*track*grit;
 `)
 }
 let N=low?128:208,geo=new T.PlaneGeometry(1,1,N,N);geo.rotateX(-Math.PI/2)
@@ -110,9 +128,18 @@ for(let i=0;i<360;i++)points.push(rand()*30-15,rand()**3*3,rand()*14-11)
 motes.setAttribute('position',new T.Float32BufferAttribute(points,3))
 let dust=new T.Points(motes,new T.PointsMaterial({size:.018,opacity:.38,color:0xffd18c,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));scene.add(dust)
 let group=new T.Group();scene.add(group);group.add(ground,rocks,grass,homes,roofs,windows,ledges,doors)
-return (m,sample,night)=>{
+return (m,sample,night,cam,lift,past)=>{
+ walk.value=past?1:0;miles.value=last%110
+ group.visible=lift<.56;dust.visible=lift<.18
+ sky.position.copy(cam.position);sky.scale.setScalar(Math.max(1,cam.far*.82/3500))
+ const dir=sky.material.uniforms.guide.value
+ dir.set(.22,.22,-1).applyQuaternion(cam.quaternion).normalize()
+ if(dir.y<.115){dir.y=.115;dir.normalize()}
+ 
 sky.material.uniforms.night.value=night
 scene.fog.color.set(0xd18a65).lerp(new T.Color(0x313865),night)
 sun.color.set(0xffc289).lerp(new T.Color(0x98baff),night)
 sun.intensity=3.65-night*2.45;fill.color.set(0xf8e1de).lerp(new T.Color(0x8aa7ff),night);fill.groundColor.set(0xc0805e).lerp(new T.Color(0x543653),night);fill.intensity=1.15-night*.41
-if(sample!==dem||Math.abs(last-m)>8){dem=sample;rebuild(Math.floor(m/8)*8)}dust.position.x=Math.sin(m*.33)*1.8;dust.position.y=.12*Math.cos(m*.9);group.position.x=last-m;return elev}}
+if(sample!==dem||Math.abs(last-m)>8){dem=sample;rebuild(Math.floor(m/8)*8)}scene.fog.density=.00108*Math.pow(.00042,lift)
+ sun.intensity+=lift*1.2;fill.intensity+=lift*.33
+ dust.position.x=Math.sin(m*.33)*1.8;dust.position.y=.12*Math.cos(m*.9);group.position.x=last-m;return elev}}
