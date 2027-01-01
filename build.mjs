@@ -44,6 +44,7 @@ let res=await fetch('https://raw.githubusercontent.com/nvkelso/natural-earth-vec
 if(!res.ok)throw Error('Hydrography '+res.status)
 let lines=[]
 function extract(arr){
+ if(!arr?.length)return
  if(typeof arr[0][0]==='number'){
  if(arr.some(([x,y])=>x>34.9&&x<36.6&&y>31.4&&y<33.7))lines.push(arr);return}
  arr.forEach(extract)
@@ -52,3 +53,13 @@ for(let f of (await res.json()).features)if(f.geometry)extract(f.geometry.coordi
 water[type]=lines
 }
 fs.writeFileSync('public/tracker/water.json',JSON.stringify(water))
+
+import {route} from './tracker/route.js'
+function side([x,y],[u,v],[a,b]){return (u-x)*(b-y)-(v-y)*(a-x)}
+for(let l of water.rivers_lake_centerlines)for(let i=1;i<l.length;i++){
+let a=l[i-1],b=l[i]
+for(let j=1;j<route.length;j++){
+let c=route[j-1].p.slice().reverse(),d=route[j].p.slice().reverse()
+if(side(a,b,c)*side(a,b,d)<0&&side(c,d,a)*side(c,d,b)<0) console.log('Crossing',a,b)
+}}
+console.log('river lines',water.rivers_lake_centerlines.length,water.rivers_lake_centerlines.map(l=>l.length))
