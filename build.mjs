@@ -1,0 +1,31 @@
+import {PNG} from 'pngjs'
+import fs from 'node:fs'
+import {build} from 'esbuild'
+fs.mkdirSync('public/tracker',{recursive:true})
+fs.copyFileSync('tracker/index.html','public/tracker/index.html')
+fs.writeFileSync('public/_redirects','/ /tracker/ 302\n')
+if(fs.existsSync('tracker/main.js'))await build({entryPoints:['tracker/main.js'],bundle:true,minify:true,format:'esm',outfile:'public/tracker/app.js'})
+const rad=Math.PI/180
+async function tile(z,x,y){
+for(let i=0;i<3;i++)try{
+let r=await fetch('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+z+'/'+x+'/'+y+'.png',{signal:AbortSignal.timeout(9000)})
+if(!r.ok)throw Error(r.status)
+return PNG.sync.read(Buffer.from(await r.arrayBuffer())).data
+}catch(e){if(i===2)throw e}
+}
+async function dem(name,z,left,top,right,bottom,w,h){
+let X=l=>(l+180)/360*2**z,Y=l=>(1-Math.asinh(Math.tan(l*rad))/Math.PI)/2*2**z
+let tasks=[],tiles={}
+for(let x=Math.floor(X(left));x<=X(right);x++)for(let y=Math.floor(Y(top));y<=Y(bottom);y++)tasks.push(async()=>tiles[x+','+y]=await tile(z,x,y))
+await Promise.all(Array.from({length:6},async()=>{while(tasks.length)await tasks.shift()()}))
+let data=new Int16Array(w*h)
+for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+let u=X(left+(right-left)*i/(w-1)),v=Y(top+(bottom-top)*j/(h-1))
+let t=tiles[Math.floor(u)+','+Math.floor(v)],p=4*((Math.floor(v*256)%256)*256+Math.floor(u*256)%256)
+data[j*w+i]=t[p]*256+t[p+1]-32768
+}
+console.log(name,Math.min(...data.slice(0,60000)),Math.max(...data.slice(0,60000)))
+fs.writeFileSync('public/tracker/'+name+'.bin',data)
+}
+await dem('levant',10,34.94,33.7,36.56,31.48,1024,1640)
+await dem('judah',12,35.12,31.83,35.32,31.61,512,640)
