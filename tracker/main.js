@@ -70,7 +70,7 @@ function scale(f){
  if(desired<.015){overviewMode(false);zoom=1.5}
  return}
  if(selected>=0&&f>1){choose(-1);return}
- zoom=clamp(zoom*f,.38,2.1);if(zoom>1.9){overviewMode(true);desired=.34}
+ zoom=clamp(zoom*f,.38,2.1);if(zoom>1.9){overviewMode(true);desired=.32}
 }
 let gap=()=>{let [a,b]=pointer.values();return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
 main.onpointerdown=e=>{if(e.target.closest('button'))return
@@ -124,8 +124,8 @@ function frame(now){
  const exploring=preview!==null&&!end
  let drift=auto*Math.sin(t*.105),a=angle+(end?.057:.29)*drift
  if(exploring)a+=day<lastDay?1.37:-1.37
- if(end)a=clamp(a,-.38,.38)
- let radius=end?Math.max(6.98,4.55*h/w):exploring?8:Math.max(13.4,14.4*h/w)
+ if(end)a=clamp(a,-.33,.33)
+ let radius=end?Math.max(7.58,4.68*h/w):exploring?8:Math.max(13.4,14.4*h/w)
  radius*=zoom*(1+.034*auto*Math.cos(.14*t))
  let mid=end?2.64:exploring?1.02:1.43,eye=end?2.57:exploring?2.1:2.32
  if(active){
@@ -134,7 +134,7 @@ function frame(now){
  mid=end?.76:small?1.49:2.26;eye=end?1.36:2.42
  focus.set(x+(small?0:radius*.222),mid+.11,0)
  }else focus.set(0,mid-.44,0)
- if(end&&!active){focus.y=2.21;radius=Math.max(radius,4.05)}
+ if(end&&!active){focus.y=2.18;radius=Math.max(radius,4.05)}
  let gain=T.MathUtils.smoothstep(flight,.43,.96)
  let heading=paint?paint.orient(m,flight,1+gain*5):0
  let maxDistance=Math.max(390000,165000*h/w)

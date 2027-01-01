@@ -83,6 +83,7 @@ let dem=null,last=-1e8,start=0,lat,lon,elev,dx,dz
 function height(x,z){
 let worldX=x+last
 let a=x*dx-z*dz,b=x*dz+z*dx,r=Math.hypot(x,z),k=T.MathUtils.smoothstep(Math.abs(z),1.1,11)
+k=mix(k,1,T.MathUtils.smoothstep(Math.abs(x),13,70))
 let base=dem?(dem(lat-b/111200,lon+a/94400)-elev):0
 x=worldX;let detail=noise(x*.033,z*.033)*2.3+noise(x*.16,z*.16)*.39+noise(x*.6,z*.6)*.095
 return base*T.MathUtils.smoothstep(r,62,210)+(.16+.84*T.MathUtils.smoothstep(r,45,95))*k*(detail+noise(x/156,z/156)*Math.min(32,r*.12))+Math.min(.024,Math.abs(z)*.008)*noise(x*1.3,z*1.7)}

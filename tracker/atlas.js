@@ -10,7 +10,7 @@ export function terrain(scene,region,broad,judah,water,low){
  if(judah&&Math.abs(a-31.72)<.11&&Math.abs(b-35.22)<.1)e=T.MathUtils.lerp(e,judah(a,b),smooth(Math.min(.11-Math.abs(a-31.72),.1-Math.abs(b-35.22)),0,.02))
  return e}
  const xyz=([a,b])=>new T.Vector3((b-35.75)*east,height(a,b),(32.6-a)*south)
- let g=new T.PlaneGeometry(1,1,low?196:298,low?244:366);g.rotateX(-Math.PI/2)
+ let g=new T.PlaneGeometry(1,1,low?252:380,low?300:442);g.rotateX(-Math.PI/2)
  let p=g.attributes.position,c=new T.BufferAttribute(new Float32Array(p.count*3),3)
  let sand=new T.Color(0xc39968),olive=new T.Color(0x676c45),limestone=new T.Color(0xeac397),sea=new T.Color(0x215366),tint=new T.Color()
  for(let i=0;i<p.count;i++){
@@ -20,20 +20,30 @@ export function terrain(scene,region,broad,judah,water,low){
  let irrigated=.55*Math.exp(-(((b-35.55)/.11)**2))*(1-smooth(e,-170,130))+.55*(1-smooth(b,35,35.9))
  tint.copy(sand).lerp(olive,clamp(irrigated,0,.9)).lerp(limestone,smooth(e,400,1700))
  if((b<35.5&&e<=0&&b<34.82+(a-32)*.236)||(b>35.26&&b<35.7&&e< -399))tint.copy(sea)
- tint.multiplyScalar(.89+.14*Math.random());c.setXYZ(i,tint.r,tint.g,tint.b)
+ tint.multiplyScalar(.91+.07*Math.random());c.setXYZ(i,tint.r,tint.g,tint.b)
  }
  g.setAttribute('color',c);g.computeVertexNormals();g.computeBoundingSphere()
- let mat=new T.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true})
+ let mat=new T.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:false})
+ // Detail normals come from the same elevation surface as the geometry.
+ let W=768,H=1024,arr=new Uint8Array(W*H)
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+ let a=33.7-j/H*2.22,b=34.94+i/W*1.62
+ arr[j*W+i]=clamp((region(a,b)+475)/14,0,255)}
+ let texture=new T.DataTexture(arr,W,H,T.RedFormat)
+ texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearMipmapLinearFilter;texture.generateMipmaps=true;texture.needsUpdate=true
+ let uv=g.attributes.uv
+ for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)/east+.81)/1.62,(p.getZ(i)/south+1.1)/2.22)
+ mat.bumpMap=texture;mat.bumpScale=1850
  let relief=new T.Mesh(g,mat);root.add(relief)
- let trace=new T.Group();root.add(trace)
+ let strokeScale={value:1},trace=new T.Group();root.add(trace)
  function stroke(points,color,order,width){
- let strip=new T.BufferGeometry(),v=[],indices=[]
+ let strip=new T.BufferGeometry(),v=[],indices=[],mid=[]
  points.forEach((q,i)=>{
  let diff=points[Math.min(i+1,points.length-1)].clone().sub(points[Math.max(0,i-1)]);diff.y=0;diff.normalize()
- for(let side of [-1,1])v.push(q.x+side*diff.z*width,q.y+8,q.z-side*diff.x*width)
+ for(let side of [-1,1]){mid.push(q.x,q.y+8,q.z);v.push(q.x+side*diff.z*width,q.y+8,q.z-side*diff.x*width)}
  let j=2*i;if(i)indices.push(j-2,j-1,j,j,j-1,j+1)})
- strip.setAttribute('position',new T.Float32BufferAttribute(v,3));strip.setIndex(indices)
- let mesh=new T.Mesh(strip,new T.MeshBasicMaterial({color,side:T.DoubleSide,transparent:true,depthTest:false,depthWrite:false,toneMapped:false,fog:false}));mesh.renderOrder=order;trace.add(mesh);return mesh}
+ strip.setAttribute('centerline',new T.Float32BufferAttribute(mid,3));strip.setAttribute('position',new T.Float32BufferAttribute(v,3));strip.setIndex(indices)
+ let mesh=new T.Mesh(strip,new T.MeshBasicMaterial({color,side:T.DoubleSide,transparent:true,depthTest:false,depthWrite:false,toneMapped:false,fog:false}));mesh.material.onBeforeCompile=shader=>{shader.uniforms.strokeScale=strokeScale;shader.vertexShader="attribute vec3 centerline;uniform float strokeScale;\n"+shader.vertexShader.replace("#include <begin_vertex>","vec3 transformed=mix(centerline,position,strokeScale);")};mesh.renderOrder=order;trace.add(mesh);return mesh}
  for(let line of water.rivers_lake_centerlines)stroke(line.map(([b,a])=>xyz([a,b])),0x2d6678,1,330)
  for(let line of water.lakes){
  if(!line.length)continue
@@ -59,8 +69,8 @@ export function terrain(scene,region,broad,judah,water,low){
  root.position.copy(at).negate();root.position.y-=Math.max(0,1-lift)*46
  root.updateMatrixWorld()
  anchor.copy(root.position);anchor.y=0
- trace.visible=lift>.58
- trace.children.forEach(l=>l.material.opacity=smooth(lift,.58,.85))
+ strokeScale.value=Math.max(.008,Math.pow(10,(lift-1)*4.1));trace.visible=lift>.56
+ trace.children.forEach(l=>l.material.opacity=smooth(lift,.56,.69))
  return rot}
  function project(camera,live,lift,w,h){
  if(!root.visible)return
@@ -73,10 +83,10 @@ export function terrain(scene,region,broad,judah,water,low){
  let {v,el}=labels[i],q=project(v),x=(q.x+1)*w/2,y=(1-q.y)*h/2
  el.hidden=true
  if(lift<.5||Math.abs(q.z)>1||q.x< -1||q.x>1||y<16||y>h-118||lift>.94&&![0,4,6,10,11,12].includes(i))continue
- let len=el.textContent.length*(w<600?7.1:8.9)+8
- for(let [dx,dy] of [[11,-10],[-len-11,-10],[11,-32],[-len-11,7]]){
+ let len=el.textContent.length*(w<600?6.35:8.6)+7
+ for(let [dx,dy] of [[12,-12],[-len-12,-12],[12,-34],[-len-12,7],[10,-49],[-len-10,-42],[15,12]]){
  let l=x+dx,t=y+dy
- if(l<6||l+len>w-4||t<5||t+21>h-100||box.some(([a,b,c,d])=>l<c&&l+len>a&&t<d&&t+23>b))continue
+ if(l<6||l+len>w-4||t<5||t+21>h-(w>600?151:116)||box.some(([a,b,c,d])=>l<c&&l+len>a&&t<d&&t+23>b))continue
  box.push([l,t,l+len,t+23]);el.hidden=false;el.style.transform='translate('+l+'px,'+t+'px)';break}}
  done.geometry.setDrawRange(0,6*Math.floor(live*1400/total))}
  return {orient,anchor,project,root}
