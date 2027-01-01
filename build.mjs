@@ -63,3 +63,5 @@ let c=route[j-1].p.slice().reverse(),d=route[j].p.slice().reverse()
 if(side(a,b,c)*side(a,b,d)<0&&side(c,d,a)*side(c,d,b)<0) console.log('Crossing',a,b)
 }}
 console.log('river lines',water.rivers_lake_centerlines.length,water.rivers_lake_centerlines.map(l=>l.length))
+
+fs.writeFileSync('public/viewport-test.html','<style>body{margin:0}iframe{border:0;transform:scale(.7);transform-origin:0 0}</style><iframe width="390" height="844" src="/tracker/"></iframe>')

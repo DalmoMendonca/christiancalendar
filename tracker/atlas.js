@@ -1,47 +1,51 @@
-import * as T from 'three'
-import {days,position,stages,total} from './route.js'
-export function atlas(sample,local){
-const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.01,1600)
-scene.background=new T.Color(0x112236)
-let center=local?[31.72,35.21]:[32.598,35.74],W=local?18:152,H=local?24:246
-let N=200,M=300,g=new T.PlaneGeometry(W,H,N,M);g.rotateX(-Math.PI/2)
-let p=g.attributes.position,col=new T.BufferAttribute(new Float32Array(p.count*3),3)
-let up=local?.004:.016,level=(a,b)=>sample(a,b)*up
-for(let i=0;i<p.count;i++){
-let a=center[0]-p.getZ(i)/111.2,b=center[1]+p.getX(i)/94.2,z=sample(a,b)
-p.setY(i,z*up)
-let c=new T.Color(0x284c53).lerp(new T.Color(0x9f9168),T.MathUtils.smoothstep(z,-245,330)).lerp(new T.Color(0xf6c99e),T.MathUtils.smoothstep(z,350,1400))
-col.setXYZ(i,c.r,c.g,c.b)}
-g.setAttribute('color',col);g.computeVertexNormals()
-scene.add(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,flatShading:true})),new T.AmbientLight(0xffeee1,1))
-let light=new T.DirectionalLight(0xffdfac,2.55);light.position.set(-3,3,-2);scene.add(light)
-function pt(m){let [a,b]=position(m);return new T.Vector3((b-center[1])*94.2,level(a,b)+(local?.09:1.2),(center[0]-a)*111.2)}
-let start=local?days[11]:0,pts=Array.from({length:901},(_,i)=>pt(start+(total-start)*i/900))
-function overlay(geo,c,order){let obj=new T.Mesh(geo,new T.MeshBasicMaterial({color:c,depthTest:false,depthWrite:false,toneMapped:false}));obj.renderOrder=order;scene.add(obj);return obj}
-let tube=new T.TubeGeometry(new T.CatmullRomCurve3(pts),900,H*.0016,5,false)
-overlay(tube,0xfff0cb,2)
-let done=overlay(tube.clone(),0xff9e36,3)
-for(let d of days.filter(x=>x>=start))overlay(new T.SphereGeometry(H*.0055,12,8),0xffe8b2,4).position.copy(pt(d))
-let dot=overlay(new T.SphereGeometry(H*.009,16,10),0xffffff,6),ring=overlay(new T.RingGeometry(.77,1,32),0xffc05d,5)
-let labels=(local?[11,12]:[0,4,6,10,12]).map(i=>{
- let el=document.createElement('span');el.textContent=stages[i][0].replace('The Jordan Valley','Jordan Valley')
- el.className='pin';document.querySelector('main').append(el)
- return [el,pt(days[i]),i]})
-return (renderer,w,h,m,t,angle,zoom)=>{
-let span=Math.max(H*1.48,W*.77*h/w)*zoom
-cam.left=-span*w/h/2;cam.right=-cam.left;cam.top=span*.5;cam.bottom=-cam.top;cam.updateProjectionMatrix()
-let target=pt(Math.max(start,m));target.y=0;target.lerp(new T.Vector3(0,0,0),Math.min(1,zoom))
-cam.position.set(Math.sin(angle)*H*.91,H*2,Math.cos(angle)*H*.91).add(target);cam.lookAt(target);cam.updateMatrixWorld()
-let shift=w>h?.155:0
-cam.setViewOffset(w,h,-shift*w,0,w,h)
-for(let [el,v,i] of labels){
-let q=v.clone().project(cam);el.style.display='block';el.style.left=((q.x+1)*50)+'%';el.style.top=((1-q.y)*50)+'%'
-el.style.transform=i===0||i===4?'translate(calc(-100% - 9px),-55%)':'translate(10px,-50%)'
-if(!local&&i===10)el.style.transform='translate(12px,-115%)'
-if(!local&&i===12)el.style.transform='translate(10px,10%)'
+import {position,route,days,total,stages} from './route.js'
+export function atlas(canvas,sample,water){
+let ctx=canvas.getContext('2d'),paper=document.createElement('canvas'),P=paper.getContext('2d'),W=850,H=1350
+paper.width=W;paper.height=H
+let img=P.createImageData(W,H)
+for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+ let a=33.7-j/H*2.22,b=34.94+i/W*1.62,e=sample(a,b)
+ let k=.42*(sample(a+.003,b-.003)-sample(a-.003,b+.003))+.18*(sample(a+.011,b-.011)-sample(a-.011,b+.011))
+ let shade=30*Math.tanh(k/40)+Math.random()*12-6-8*Math.cos(e*.0628)**24
+ img.data.set([213+shade,185+shade,137+shade,255],4*(j*W+i))}
+P.putImageData(img,0,0)
+for(let [name,lines] of Object.entries(water))for(let line of lines){
+ P.beginPath()
+ line.forEach(([b,a],i)=>P[i?'lineTo':'moveTo']((b-34.94)/1.62*W,(33.7-a)/2.22*H))
+ P.strokeStyle='#386e76';P.lineWidth=3;P.stroke()
+ if(name==='lakes'){P.fillStyle='#508088';P.fill()}}
+let w,h,ratio,scale,xy
+function paint(m,t){
+ if(w!==innerWidth||h!==innerHeight){
+ w=innerWidth;h=innerHeight;ratio=Math.min(devicePixelRatio,2)
+ canvas.width=w*ratio;canvas.height=h*ratio;ctx.setTransform(ratio,0,0,ratio,0,0)
+ }
+ scale=Math.min(w*1.1,h*.53)
+ xy=([a,b])=>[w*.5+(b-35.75)*scale/1.62,h*.422+(32.61-a)*scale*H/W/2.22]
+ let [x,y]=xy([33.7,34.94])
+ ctx.fillStyle='#c4a570';ctx.fillRect(0,0,w,h)
+ ctx.drawImage(paper,x,y,scale,scale*H/W)
+ let wash=ctx.createLinearGradient(x,0,x+scale,0)
+ for(let [v,c] of [[0,'#c4a570'],[.12,'#c4a57000'],[.88,'#c4a57000'],[1,'#c4a570']])wash.addColorStop(v,c)
+ ctx.fillStyle=wash;ctx.fillRect(0,0,w,h)
+ let edge=ctx.createLinearGradient(0,0,0,h)
+ for(let [v,c] of [[0,'#815627aa'],[.095,'#9c754500'],[.68,'#35221800'],[.86,'#20151cfd'],[1,'#160e1c']])edge.addColorStop(v,c)
+ ctx.fillStyle=edge;ctx.fillRect(0,0,w,h)
+ ctx.lineJoin='round';ctx.lineCap='round'
+ for(let past of [false,true]){
+ ctx.beginPath()
+ for(let p of route){if(past&&p.m>m)break;ctx.lineTo(...xy(p.p))}
+ if(past)ctx.lineTo(...xy(position(m)))
+ ctx.strokeStyle=past?'#8c2e1b':'#603e2a';ctx.lineWidth=past?2.25:1.4;ctx.setLineDash(past?[]:[2,4]);ctx.stroke()}
+ ctx.setLineDash([])
+ for(let i=0;i<days.length;i++){
+ let [x,y]=xy(position(days[i]))
+ ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fillStyle='#52281b';ctx.fill()
+ if(![0,4,6,10,12].includes(i))continue
+ ctx.font='italic '+Math.max(14,Math.min(w/24,h/31,23))+'px Fell';let left=i<6||i===12
+ ctx.textAlign=left?'right':'left';ctx.lineWidth=4;ctx.strokeStyle='#d2b589';ctx.fillStyle='#352014'
+ let args=[stages[i][0],x+(left?-10:10),y+(i===12?14:4)]
+ ctx.strokeText(...args);ctx.fillText(...args)}
+ let p=xy(position(m));ctx.beginPath();ctx.arc(...p,6+Math.sin(t*2),0,Math.PI*2);ctx.fillStyle='#fff3b7';ctx.fill();ctx.strokeStyle='#a24322';ctx.lineWidth=2;ctx.stroke()
 }
-dot.visible=ring.visible=m>=start;dot.position.copy(pt(Math.max(start,m)));ring.position.copy(dot.position);ring.quaternion.copy(cam.quaternion);ring.scale.setScalar(H*(.016+.004*Math.sin(t*3)))
-let j=Math.max(0,pts.findIndex((_,i)=>start+(total-start)*i/900>=m))
-done.geometry.setDrawRange(0,Math.floor(900*pts.slice(1,j+1).reduce((s,p,i)=>s+p.distanceTo(pts[i]),0)/tube.parameters.path.getLength())*30)
-renderer.render(scene,cam)
-}}
+return paint}

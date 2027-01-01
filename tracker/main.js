@@ -1,95 +1,138 @@
 import * as T from 'three'
-import {season,position,days,stages,total} from './route.js'
-import {world,grid} from './land.js'
+import {days,total,season} from './route.js'
+import {grid,world} from './land.js'
 import {caravan} from './rig.js'
+import {treasure,nativity} from './props.js'
 import {atlas} from './atlas.js'
-const $=s=>document.querySelector(s),nav=$('nav'),hint=$('#hint'),low=matchMedia('(pointer:coarse)').matches||innerWidth<800,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
-let preview=null,paused=false,mode=0,shot=reduced?1:0,angle=0,zoom=1,t=0,m=0,last=0,dirty=true,renderer,scene,camera,land,move,region,judah,views=[],quality=Math.min(devicePixelRatio,low?1.22:1.65),w=0,h=0
-let fmt=new Intl.DateTimeFormat('en-US',{month:'long',day:'numeric'})
-let controls=['Auto','Trail','Portrait','Ridge']
-function reset(){document.querySelectorAll('.pin').forEach(el=>el.style.display='none');angle=0;zoom=1;dirty=true}
-function cameraName(){$('#cam').textContent=mode?(mode===1?'Bethlehem':'Full route'):'Camera · '+controls[shot]}
-function pause(v){if(paused&&!v&&preview!==null)previewStart+=performance.now()-animTime;paused=v;$('#pause').textContent=v?'▷':'Ⅱ';$('#pause').ariaLabel=v?'Resume motion':'Pause motion';dirty=true}
-function seek(n){priorPreview=undefined;preview=n;pause(false);reset();if(mode===2&&n!==null&&n<11)mode=1;buttons()}
-function buttons(){cameraName();$('#back').hidden=preview===null;$('#map').textContent=mode?'Caravan':'Route map'}
-for(let i=0;i<=12;i++){let b=document.createElement('button');b.textContent=i===12?'✦':i+1;b.ariaLabel=i===12?'Epiphany':'Day '+(i+1);b.onclick=()=>seek(i);nav.append(b)}
-$('#back').onclick=()=>seek(null)
-$('#cam').onclick=()=>{if(mode)mode=mode===1?2:1;else shot=(shot+1)%4;reset();buttons()}
-$('#map').onclick=()=>{mode=mode?0:1;reset();buttons()}
-$('#pause').onclick=()=>pause(!paused)
-$('#about').onclick=()=>$('dialog').showModal()
-let frozen,prevKey,previewStart=0,priorPreview,stamp=0
-function update(now){
-let date=new Date(paused?performance.timeOrigin+now:Date.now()),{n,y,dates}=season(date)
-if(preview!==priorPreview){previewStart=now;priorPreview=preview}
-if(preview!==null)n=preview
-let i=Math.min(11,Math.max(0,n)),seconds=(dates[i+1]-dates[i])/1000,length=days[i+1]-days[i],speed=length/seconds
-let f=n<0?0:n===12?1:preview!==null?Math.min(1,.5+(now-previewStart)/1000/seconds):(+date-dates[i])/1000/seconds
-m=days[i]+length*f
-let key=[n,y,mode,preview].join('/')
-if(key!==prevKey){
-prevKey=key
-$('#date').textContent=(preview!==null?'Preview · ':'')+fmt.format(n<0?date:dates[n])+(n>=0&&n<12?'  /  Day '+(n+1)+' of 12':'')
-$('#title').textContent=mode===2?'Judean hills':mode===1?'Road to Bethlehem':n<0?'Before the journey':n===12?'Epiphany':stages[i][0]
-$('#leg').textContent=mode===2?'Jerusalem to Bethlehem':n<0?Math.ceil((dates[0]-date)/86400000)+' days until Christmas':n===12?'The Magi have arrived':(mode?stages[i][0]+' → ':'Toward ')+stages[i+1][0]
-$('#mode').textContent=n===12?'Journey complete':n<0?'Departing December 25':preview!==null?'Stage preview':'Distance to Bethlehem'
-$('#velocity').textContent=n<0||n===12?'Damascus → Bethlehem':(speed*60).toFixed(2)+' m/min   ·   '+speed.toFixed(3)+' m/s   ·   Calendar pace'
-$('#details').textContent=(total/1000).toFixed(1)+' km in 12 days · '+(total/12000).toFixed(1)+' km/day on average. '+stages[i][0]+' to '+stages[i+1][0]+' covers '+(length/1000).toFixed(1)+' km, about '+(length/1000/(i===10?2.8:4)).toFixed(1)+' hours of walking.'
-Array.from(nav.children).forEach((b,j)=>{b.className=j<=n?'past':'';b.setAttribute('aria-pressed',j===n)})}
-if(now-stamp>100||dirty){stamp=now
-let [a,b]=position(m),sample=i===11&&judah?judah:region
-$('#positions').textContent=a.toFixed(5)+'° N   '+b.toFixed(5)+'° E'+(sample?'   ·   '+Math.round(sample(a,b))+' m elevation':'')
-$('#distance').innerHTML=n===12?(total/1000).toFixed(1)+' <span>km traveled</span>':((total-m)/1000).toFixed(4)+' <span>km'+(preview!==null?' left':'')+'</span>'
-nav.style.setProperty('--progress',(i+f)*100/13+'%')}
-return n>=0&&n<12?1:0}
-buttons();update(performance.now())
+const $=q=>document.querySelector(q),main=$('main'),nav=$('nav'),map=$('#atlas'),gift=$('#gift'),star=$('#star')
+const low=matchMedia('(pointer:coarse)').matches||innerWidth<760,still=matchMedia('(prefers-reduced-motion:reduce)').matches
+const titles='First Second Third Fourth Fifth Sixth Seventh Eighth Ninth Tenth Eleventh Twelfth'.split(' ')
+const clamp=T.MathUtils.clamp,lerp=T.MathUtils.lerp
+let preview=null,start=0,lastDay=-2,key='',day,m=0,angle=0,tilt=0,zoom=1,selected=-1,opened=0,turn=0,region,judah,water,paint,overview=false,lastTouch=-1e8,night=0
+let renderer,camera,scene,move,land,birth,caravanRoot,display,stillCam,relics,roots=[],pointer=new Map(),startPt,dragged=false
+let t=0,w,h,last=0,quality=Math.min(devicePixelRatio,low?1.45:1.7),previous=0,frames=0,slow=0
+function choose(i){selected=i;opened=t;turn=0;gift.textContent=['Gold','Frankincense','Myrrh'][i]||''}
+function reset(){angle=tilt=0;zoom=1;choose(-1);lastTouch=t}
+function overviewMode(v){overview=v;main.classList.toggle('map',v);reset()}
+function jump(i){preview=i===lastDay||preview===i?null:i;start=Date.now();reset();clock()}
+for(let i=0;i<13;i++){let el=document.createElement('button');el.textContent=i===12?'✧':i+1;el.ariaLabel=i===12?'Epiphany':'Day '+(i+1);el.onclick=()=>jump(i);nav.append(el)}
+function clock(){
+ let date=new Date(),{n,dates}=season(date);lastDay=n
+ if(preview===n)preview=null
+ day=preview??n
+ let i=clamp(day,0,11),f=day<0?0:day===12?1:preview===null?(date-dates[i])/(dates[i+1]-dates[i]):.5+(date-start)/(dates[i+1]-dates[i])
+ m=lerp(days[i],days[i+1],clamp(f,0,1))
+ let hours=date.getHours()+date.getMinutes()/60
+ night=day===12?1:1-T.MathUtils.smoothstep(Math.min(hours-5.8,18.1-hours),0,1.2)
+ let next=day+' '+n
+ if(next!==key){
+ key=next;choose(-1)
+ $('h1').textContent=day<0?'The Journey of the Magi':day===12?'Epiphany':'The '+titles[day]+' Day of Christmas'
+ Array.from(nav.children).forEach((b,j)=>{b.className=j===n?'current':'';b.setAttribute('aria-pressed',j===day)})
+ }}
 function setup(){
-renderer=new T.WebGLRenderer({antialias:!low,powerPreference:'high-performance'})
-renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
-let canvas=renderer.domElement;$('main').prepend(canvas)
-scene=new T.Scene();camera=new T.PerspectiveCamera(42,1,.045,5000)
-move=caravan(scene);land=world(scene,renderer,low)
-let pointers=new Map(),gap=()=>{let [a,b]=[...pointers.values()];return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)}
-canvas.onpointerup=canvas.onpointercancel=e=>pointers.delete(e.pointerId)
-function scale(x){zoom=T.MathUtils.clamp(zoom*x,mode?.18:.6,mode?1.5:2);dirty=true}
-canvas.onpointermove=e=>{let old=pointers.get(e.pointerId);if(!old)return
-let g=pointers.size===2?gap():0;pointers.set(e.pointerId,e)
-if(g)scale(g/Math.max(1,gap()));else angle+=(old.clientX-e.clientX)*.007;dirty=true}
-canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(e.deltaY*.001))};onresize=()=>{w=0;dirty=true}
-canvas.onwebglcontextrestored=()=>{dirty=true}
+ renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+ let canvas=renderer.domElement;main.prepend(canvas);canvas.setAttribute('aria-label','Tap a Magus to see his gift. Drag to orbit. Zoom out for the route.')
+ scene=new T.Scene();camera=new T.PerspectiveCamera(42,1,.04,5200)
+ caravanRoot=new T.Group();scene.add(caravanRoot)
+ move=caravan(caravanRoot,roots);land=world(scene,renderer,low)
+ birth=nativity(scene)
+ display=new T.Scene();stillCam=new T.OrthographicCamera(-1,1,1,-1,.01,20);stillCam.position.z=5
+ let keyLight=new T.DirectionalLight(0xffe8ba,4.1);keyLight.position.set(3,4,3)
+ let edge=new T.DirectionalLight(0xffba54,4);edge.position.set(-2,1,-1)
+ display.add(keyLight,edge,new T.HemisphereLight(0xffebc4,0xdd8366,1.34))
+ relics=[0,1,2].map(i=>treasure(display,i))
+ grid('levant',1024,1640,34.94,33.7,36.56,31.48).then(s=>region=s)
+ grid('judah',512,640,35.12,31.83,35.32,31.61).then(s=>judah=s)
+ fetch('/tracker/water.json').then(r=>r.json()).then(v=>water=v)
 }
-function load(){
-grid('levant',1024,1640,34.94,33.7,36.56,31.48).then(s=>{region=s;dirty=true}).catch(()=>{hint.textContent='Regional elevation unavailable'})
-grid('judah',512,640,35.12,31.83,35.32,31.61).then(s=>{judah=s;dirty=true}).catch(()=>{hint.textContent='Local elevation unavailable'})
+function hit(e){
+ if(!camera||overview)return -1
+ let x=e.clientX,y=e.clientY,ray=new T.Raycaster()
+ ray.setFromCamera(new T.Vector2(x/w*2-1,1-y/h*2),camera)
+ let list=day===12?birth.offerings:roots
+ let hits=ray.intersectObjects(list,true)
+ if(hits.length){let o=hits[0].object;while(o&&!list.includes(o))o=o.parent;return list.indexOf(o)}
+ let best=day===12?32:Math.max(30,Math.min(70,w*.074)),index=-1
+ list.forEach((o,i)=>{let p=o.localToWorld(new T.Vector3(0,day===12?0:2.2,0)).project(camera),d=Math.hypot((p.x+1)*w/2-x,(1-p.y)*h/2-y)
+ if(p.z<1&&d<best){best=d;index=i}})
+ return index
 }
-let frames=0,dtSum=0,animTime=0
+function scale(f){
+ lastTouch=t
+ if(overview){if(f<.98){overviewMode(false);zoom=1.35}return}
+ if(selected>=0&&f>1){choose(-1);return}
+ zoom=clamp(zoom*f,.38,2.1);if(zoom>1.9)overviewMode(true)
+}
+let gap=()=>{let [a,b]=pointer.values();return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
+main.onpointerdown=e=>{if(e.target.closest('button'))return
+ main.setPointerCapture(e.pointerId);pointer.set(e.pointerId,e);dragged=pointer.size>1;startPt=e;lastTouch=t}
+main.onpointermove=e=>{
+ let old=pointer.get(e.pointerId);if(!old){if(e.pointerType==='mouse'&&renderer)renderer.domElement.style.cursor=hit(e)>=0||selected>=0?'pointer':'grab';return}
+ let g=pointer.size===2?gap():0;pointer.set(e.pointerId,e)
+ if(Math.hypot(e.clientX-startPt.clientX,e.clientY-startPt.clientY)>5)dragged=true
+ if(g){scale(g/Math.max(gap(),1));return}
+ if(!dragged||overview)return
+ let dx=e.clientX-old.clientX
+ if(selected>=0)turn+=dx*.016
+ else {angle-=dx*.006;tilt=clamp(tilt+(e.clientY-old.clientY)*.003,-.06,.27)}
+ lastTouch=t}
+main.onpointercancel=e=>pointer.delete(e.pointerId)
+main.onpointerup=e=>{if(!pointer.delete(e.pointerId)||dragged)return
+ if(overview){overviewMode(false);return}
+ if(selected>=0){choose(-1);return}
+ choose(hit(e))}
+main.onwheel=e=>{e.preventDefault();scale(Math.exp(clamp(e.deltaY*.002,-.38,.38)))}
+onkeydown=e=>{if(e.key==='Escape')overviewMode(false);if(e.key==='Home')jump(lastDay);if(['1','2','3'].includes(e.key))choose(+e.key-1);if(e.key.toLowerCase()==='m')overviewMode(!overview)}
+function drawGift(){
+ if(selected<0)return
+ let obj=relics[selected],q=still?1:T.MathUtils.smoothstep(t-opened,0,.62)
+ relics.forEach((o,i)=>o.visible=i===selected)
+ let s=Math.min(h*.37,w*.55)
+ stillCam.left=-w/2;stillCam.right=w/2;stillCam.top=h/2;stillCam.bottom=-h/2;stillCam.updateProjectionMatrix()
+ obj.position.set(w<h?0:w*.182,w<h?-h*.087:0,0)
+ obj.scale.setScalar(Math.max(.001,q)*s);obj.rotation.set(.23,turn+Math.sin(t*.65)*.39,0)
+ if(obj.userData.smoke)obj.userData.smoke.rotation.y=t*1.45
+ renderer.autoClear=false;renderer.clearDepth();renderer.render(display,stillCam);renderer.autoClear=true
+}
+let focus=new T.Vector3(),camGoal=new T.Vector3(),aim=new T.Vector3()
 function frame(now){
-requestAnimationFrame(frame)
-if(document.hidden||paused&&!dirty||!dirty&&now-last<(low?31:15))return
-let dt=Math.min(.12,(now-last)*.001);last=now
-if(!paused){t+=dt;animTime=now}
-let walking=update(animTime)
-if(!renderer)return
-if(!w||w!==$('main').clientWidth||h!==$('main').clientHeight){
-w=$('main').clientWidth;h=$('main').clientHeight;renderer.setPixelRatio(quality);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?52:42;camera.updateProjectionMatrix()}
-if(mode){
-let sample=mode===2?judah:region
-if(!sample){hint.hidden=false;return}
-views[mode]??=atlas(sample,mode===2)
-views[mode](renderer,w,h,m,t,angle,zoom)
-}else{
-land(m,m>=days[11]?judah||region:region);move(m,t,walking)
-let u=shot===0&&walking?(1-Math.cos(t*.094))*.5:0
-let a=walking===0&&shot===0?angle-.1+.08*Math.sin(t*.09):angle+(w<h&&shot===0?-.36:0)+(shot===0?Math.sin(t*.093)*.74:shot===2?.58:shot===3?-1.04:0)
-let portrait=w<h,rad=(shot===2?4.1:shot===3?19:shot===1?12:11.6-4.9*u)*(portrait?(shot===2?1.7:Math.max(1.18,1.24*h/w)):1)*zoom
-let target=shot===2?4.73:shot===0?u*3.9:0
-let height=shot===3?8:shot===2?2.1:shot===0?2.32+u*1.15:2.32
-camera.position.set(target+Math.sin(a)*rad,height+Math.max(0,rad-14)*.052+Math.max(0,zoom-1)*2,Math.cos(a)*rad)
-camera.lookAt(target,shot===2?1.99:1.54+(portrait?-.94:.19),0)
-renderer.render(scene,camera)}
-hint.hidden=true;dirty=false
-if(++frames>50){if(dtSum/frames>.044&&quality>.81){quality=Math.max(.8,quality*.8);w=0}frames=0;dtSum=0}dtSum+=dt}
-try{setup();load()}catch(err){renderer=null;hint.textContent='3D unavailable · Calendar active';$('#map').hidden=$('#cam').hidden=true;console.error(err)}
+ requestAnimationFrame(frame)
+ if(document.hidden||now-last<(low?31:15))return
+ let dt=Math.min(.12,(now-last)*.001);t+=dt;last=now;clock()
+ if(overview&&region&&water){
+ paint??=atlas(map,region,water)
+ if(now-previous>60){paint(m,t);previous=now}
+ return}
+ if(!renderer)return
+ if(w!==main.clientWidth||h!==main.clientHeight){w=main.clientWidth;h=main.clientHeight
+ renderer.setPixelRatio(quality);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?50:42;camera.updateProjectionMatrix()}
+ let end=day===12,small=w<h,active=selected>=0,auto=still?0:T.MathUtils.smoothstep(t-lastTouch,3,9)
+ if(end&&!birth.g.visible||!end&&birth.g.visible){angle=tilt=0;zoom=1}
+ birth.g.visible=end;caravanRoot.visible=!end
+ land(m,m>=days[11]&&judah?judah:region,night)
+ if(end)birth.update(t);else move(m,t,day<0?0:1)
+ let drift=auto*Math.sin(t*.105),a=angle+(end?.13:.34)*drift
+ if(end)a=clamp(a,-.94,.94)
+ let radius=end?Math.max(6,5.4*h/w):Math.max(13.4,14.4*h/w)
+ radius*=zoom*(1+.045*auto*Math.cos(.14*t))
+ let mid=end?1.26:1.43,eye=end?1.65:2.32
+ if(active){
+ let x=end?(selected-1)*.348:(1-selected)*4.25
+ a=end?0:.36;radius=(end?3.05:4.54)*Math.max(1,h/w*.84)*zoom
+ mid=end?.72:small?1.91:2.26;eye=end?1.36:2.42
+ focus.set(x+(small?0:radius*.146),mid+.11,0)
+ }else focus.set(0,mid-.44,0)
+ camGoal.set(focus.x+Math.sin(a)*radius,eye+tilt*radius+Math.max(0,radius-15)*.068,Math.cos(a)*radius)
+ camGoal.y=Math.max(1.14,camGoal.y)
+ let blend=still||!frames?1:1-Math.exp(-dt*5)
+ camera.position.lerp(camGoal,blend);aim.lerp(focus,blend);camera.lookAt(aim)
+ star.style.left=(end?50:68+Math.sin(a)*13)+'%';star.style.top=(end?9:16+Math.sin(a*.5)*3)+'%'
+ star.style.opacity=String(.52+night*.48)
+ renderer.render(scene,camera);drawGift()
+ if(++frames%55===0){if(slow/55>.047&&quality>.86){quality=Math.max(.85,quality*.83);w=0}slow=0}slow+=dt
+}
+clock()
+try{setup()}catch(e){renderer=null;$('#notice').textContent='The journey requires WebGL 2.';console.error(e)}
 requestAnimationFrame(frame)

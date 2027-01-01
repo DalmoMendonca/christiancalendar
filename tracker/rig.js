@@ -38,7 +38,7 @@ let u=i*N+j,t=i*N+(j+1)%N;if(i)idx.push(u-N,u,t,t,t-N,u-N)}})
 let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();add(g,c)}
 fn(oval,band,rope,loft)
 let mesh=new T.Mesh(mergeGeometries(parts),mat);mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh);parts.forEach(g=>g.dispose())}
-export function caravan(scene){
+export function caravan(scene,roots){
 let units=[]
 let shadow=document.createElement('canvas');shadow.width=shadow.height=96
 let ctx=shadow.getContext('2d'),fade=ctx.createRadialGradient(48,48,0,48,48,48)
@@ -121,7 +121,7 @@ sculpt(hip,(o,b,r,l)=>{l(fur,[[-.68,0,0,.065,.056],[-.49,-front*.05,0,.078,.066]
 sculpt(knee,(o,b,r,l)=>{l(fur,[[-.64,0,0,.04,.047],[-.46,-.012,0,.039,.04],[-.22,0,0,.041,.044],[0,0,0,.064,.053]]);o(fur,0,-.55,0,.054,.066,.049)})
 sculpt(foot,o=>o(0x56362a,.045,-.034,0,.123,.059,.074,.04))
 legs.push({shade:contact(root,.47,.26),hip,knee,foot,offset:s*Math.PI/2+front*.24})}
-units.push({root,body,rider,legs})}
+roots.push(root);units.push({root,body,rider,legs})}
 return (meters,time,moving)=>{
 units.forEach(({root,body,rider,legs},i)=>{
 let phase=meters*2*Math.PI/2.15+i*1.97
