@@ -10,7 +10,7 @@ export function terrain(scene,region,broad,judah,water,low){
  let far=0
  for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)far+=broad(a+u*.007,b+v*.008)*(u?1:2)*(v?1:2)
  e=T.MathUtils.lerp(far/16,e,smooth(edge,0,.09))}
- if(b<Math.min(35.49,34.82+(a-32)*.236)&&e<0)e=0
+ if((b<35.18||a>33.2)&&e<0)e=0
  if(judah&&Math.abs(a-31.72)<.11&&Math.abs(b-35.22)<.1)e=T.MathUtils.lerp(e,judah(a,b),smooth(Math.min(.11-Math.abs(a-31.72),.1-Math.abs(b-35.22)),0,.02))
  return e}
  const xyz=([a,b])=>new T.Vector3((b-35.75)*east,height(a,b),(32.6-a)*south)
@@ -23,7 +23,7 @@ export function terrain(scene,region,broad,judah,water,low){
  p.setXYZ(i,x,e,z)
  let irrigated=.55*Math.exp(-(((b-35.55)/.11)**2))*(1-smooth(e,-170,130))+.55*(1-smooth(b,35,35.9))
  tint.copy(sand).lerp(olive,clamp(irrigated,0,.9)).lerp(limestone,smooth(e,400,1700))
- if((b<35.5&&e<=0&&b<34.82+(a-32)*.236)||(b>35.26&&b<35.7&&e< -399))tint.copy(sea)
+ if(((b<35.18||a>33.2)&&e<=0)||(b>35.26&&b<35.7&&e< -399))tint.copy(sea)
  tint.multiplyScalar(.91+.07*Math.random());c.setXYZ(i,tint.r,tint.g,tint.b)
  }
  g.setAttribute('color',c);g.computeVertexNormals();g.computeBoundingSphere()
